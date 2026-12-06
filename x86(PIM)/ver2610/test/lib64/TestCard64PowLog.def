@@ -1,0 +1,14 @@
+(*!m2pim+mocka*) (* Copyright (C) 2026 by Benjamin Kowarsch *)
+
+DEFINITION MODULE TestCard64PowLog;
+
+(* Test Suite for CARD64 Exponentiation and Logarithm Functions *)
+
+PROCEDURE RunTests ( VAR passed, failed : CARDINAL );
+(* Exponentiation and logarithm tests *)
+
+PROCEDURE testCount () : CARDINAL;
+(* Returns the number of tests in this test suite *)
+
+END TestCard64PowLog.
+

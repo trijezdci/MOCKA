@@ -1,0 +1,3 @@
+*.def linguist-language=Modula-2
+*.mod linguist-language=Modula-2
+*.if linguist-language=Modula-2

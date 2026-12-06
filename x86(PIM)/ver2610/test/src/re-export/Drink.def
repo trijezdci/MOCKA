@@ -1,0 +1,3 @@
+DEFINITION MODULE Drink;
+TYPE Drink = ( Coffee, Tea, Milk );
+END Drink.

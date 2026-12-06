@@ -1,0 +1,41 @@
+#!/bin/sh
+
+# 32-bit link script called by mocka -p
+
+set -e
+
+SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
+LIB_DIR="$SCRIPT_DIR/../lib"
+
+case $1 in
+'-elf' ) shift ;;
+*      ) ;;
+esac
+
+case $1 in
+'-g' ) shift ;;
+*    ) ;;
+esac
+
+PRG=${1##*/}; shift
+
+LIB_OBJS="$LIB_DIR/M2RTS.o"
+EXTRA_OBJS=""
+
+if [ -f "$LIB_DIR/BitShift.o" ]; then
+  case " $* " in
+    *" BitShift.o "*|*"/BitShift.o "*) ;;
+    *) EXTRA_OBJS="$EXTRA_OBJS $LIB_DIR/BitShift.o" ;;
+  esac
+fi
+
+if [ -f "$LIB_DIR/BitOp.o" ]; then
+  case " $* " in
+    *" BitOp.o "*|*"/BitOp.o "*) ;;
+    *) EXTRA_OBJS="$EXTRA_OBJS $LIB_DIR/BitOp.o" ;;
+  esac
+fi
+
+exec gcc -m32 -D_REENTRANT -no-pie -o "$PRG" $LIB_OBJS $EXTRA_OBJS "$@"
+
+# EOF

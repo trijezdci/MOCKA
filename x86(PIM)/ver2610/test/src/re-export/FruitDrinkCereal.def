@@ -1,0 +1,3 @@
+DEFINITION MODULE FruitDrinkCereal;
+IMPORT Fruit+, Drink+, Cereal+;
+END FruitDrinkCereal.

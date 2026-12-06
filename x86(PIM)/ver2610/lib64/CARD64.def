@@ -1,0 +1,368 @@
+(*!m2pim+mocka*) (* Copyright (C) 2026 by Benjamin Kowarsch *)
+
+DEFINITION MODULE CARD64;
+
+(* 64-bit Cardinal Type for 32-bit Compiler *)
+
+FROM SYSTEM IMPORT TSIZE;
+
+FROM NumStatus IMPORT Status;
+
+
+(* ---------------------------------------------------------------------------
+ * 64-bit Cardinal Type
+ * ---------------------------------------------------------------------------
+ *
+ *    <-------highBits------>    <-------lowBits------->
+ *   [________LONGCARD_______]  [________LONGCARD_______]
+ *    ^                     ^    ^                     ^
+ *    63                    32   31                    0
+ *
+ * ------------------------------------------------------------------------ *)
+
+TYPE CARD64T = RECORD (* Requires 32-bit LONGCARD type *)
+  highBits,
+  lowBits : LONGCARD
+END; (* RECORD *)
+
+
+(* --------------------------------------------------------------------------
+ * Bit width of type CARD64T
+ * ----------------------------------------------------------------------- *)
+
+CONST Bitwidth = TSIZE(CARD64T) * 8;
+
+
+(* --------------------------------------------------------------------------
+ * Bit index type
+ * ----------------------------------------------------------------------- *)
+
+TYPE BitIndex = LONGCARD [0..Bitwidth-1];
+
+
+(* --------------------------------------------------------------------------
+ * Maximum deximal digit count for CARD64T values
+ * ----------------------------------------------------------------------- *)
+
+CONST MaxDecimalDigits = ((Bitwidth * 77) DIV 256) + 1;
+
+
+(* --------------------------------------------------------------------------
+ * Decimal digit range type
+ * ----------------------------------------------------------------------- *)
+
+TYPE DigitRange = LONGCARD [0..MaxDecimalDigits];
+
+
+(* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
+ * NOTE : Not all classic Modula-2 compilers support records as return types
+ * of functions.  For  portability,  all functions  that return a result  of
+ * type CARD64T  are therefore  implemented  as procedures  where the result
+ * is passed back in a VAR parameter instead.
+ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *)
+ 
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.SetZero(res)
+ * --------------------------------------------------------------------------
+ * Passes the CARD64T value of zero in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE SetZero ( VAR res : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.SetOne(res)
+ * --------------------------------------------------------------------------
+ * Passes the CARD64T value of 1 in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE SetOne ( VAR res : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.SetMax(res)
+ * --------------------------------------------------------------------------
+ * Passes the largest value of type CARD64T (0xFFFFFFFF:0xFFFFFFFF) in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE SetMax ( VAR res : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.FromCard(n, res)
+ * --------------------------------------------------------------------------
+ * Passes the CARD64T value of CARDINAL n in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE FromCard ( n : CARDINAL; VAR res : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.FromLongCard(n, res)
+ * --------------------------------------------------------------------------
+ * Passes the CARD64T value of LONGCARD n in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE FromLongCard ( n : LONGCARD; VAR res : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.FromString(str, res, stat)
+ * --------------------------------------------------------------------------
+ * Parses an unformatted decimal number in str, and passes its CARD64T value
+ * in res.  Passes NoInput in stat if str is empty.  Passes InvalidInput in
+ * stat if str does not represent an unformatted decimal literal.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE FromString
+  ( str : ARRAY OF CHAR; VAR res : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.ToCard(c, res, stat)
+ * --------------------------------------------------------------------------
+ * Passes the CARDINAL value of CARD64T c in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE ToCard ( c : CARD64T; VAR res : CARDINAL; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.ToLongCard(n, res, stat)
+ * --------------------------------------------------------------------------
+ * Passes the LONGCARD value of CARD64T n in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE ToLongCard ( n : CARD64T; VAR res : LONGCARD; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.ToString(n, res, stat)
+ * --------------------------------------------------------------------------
+ * Passes the unformatted decimal string representation of CARD64T n in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE ToString
+  ( n : CARD64T; VAR res : ARRAY OF CHAR; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.isZero(value)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if value is 0, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE isZero ( n : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.isOne(value)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if value is 1, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE isOne ( n : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.isMax(value)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if value is MAX(CARD64T), otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE isMax ( n : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.odd(n)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if n is odd, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE odd ( n : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.eq(left, right)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if left = right, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE eq ( left, right : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.neq(left, right)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if left # right, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE neq ( left, right : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.gt(left, right)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if left > right, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE gt ( left, right : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.gteq(left, right)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if left >= right, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE gteq ( left, right : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.lt(left, right)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if left < right, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE lt ( left, right : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.lteq(left, right)
+ * --------------------------------------------------------------------------
+ * Returns TRUE if left <= right, otherwise FALSE.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE lteq ( left, right : CARD64T ) : BOOLEAN;
+
+
+(* --------------------------------------------------------------------------
+ * Function:  CARD64.digitCount(n)
+ * --------------------------------------------------------------------------
+ * Returns the decimal digit count for n.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE digitCount ( n : CARD64T ) : CARDINAL;
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Inc(n, stat)
+ * --------------------------------------------------------------------------
+ * Destructively increments n by 1.  Leaves n unchanged on Overflow.
+ * Faster than using procedure CARD64.Add().
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Inc ( VAR n : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Add(left, right, res, stat)
+ * --------------------------------------------------------------------------
+ * Passes the sum left + right in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Add ( left, right : CARD64T; VAR res : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Dec(n, stat)
+ * --------------------------------------------------------------------------
+ * Destructively decrements n by 1.  Leaves n unchanged on Underflow.
+ * Faster than using procedure CARD64.Sub().
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Dec ( VAR n : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Sub(left, right, res, stat)
+ * --------------------------------------------------------------------------
+ * Passes the difference left - right in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Sub ( left, right : CARD64T; VAR res : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Mul(left, right, res, stat)
+ * --------------------------------------------------------------------------
+ * Passes the product left * right in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Mul ( left, right : CARD64T; VAR res : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Div(left, right, res, stat)
+ * --------------------------------------------------------------------------
+ * Passes the quotient left DIV right in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Div ( left, right : CARD64T; VAR res : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Mod(left, right, res, stat)
+ * --------------------------------------------------------------------------
+ * Passes the remainder left MOD right in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Mod ( left, right : CARD64T; VAR res : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Pow2(n, res)
+ * --------------------------------------------------------------------------
+ * Passes the n-th power of 2 in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Pow2 ( n : BitIndex; VAR res : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Log2(n, res, stat)
+ * --------------------------------------------------------------------------
+ * the integral part of the logarithm of 2 for argument n in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Log2 ( n : CARD64T; VAR res : LONGCARD; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Pow10(n, res)
+ * --------------------------------------------------------------------------
+ * Passes the n-th power of 10 in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Pow10 ( n : DigitRange; VAR res : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Log10(n, res, stat)
+ * --------------------------------------------------------------------------
+ * the integral part of the logarithm of 10 for argument n in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Log10 ( n : CARD64T; VAR res : LONGCARD; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Shl(n, shift, res)
+ * --------------------------------------------------------------------------
+ * Shifts n left by shift bits. Passes result in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Shl ( n : CARD64T; shift : CARDINAL; VAR res : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CARD64.Shr(n, shift, res)
+ * --------------------------------------------------------------------------
+ * Logical shift right of n by shift bits. Passes result in res.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Shr ( n : CARD64T; shift : CARDINAL; VAR res : CARD64T );
+
+
+END CARD64.

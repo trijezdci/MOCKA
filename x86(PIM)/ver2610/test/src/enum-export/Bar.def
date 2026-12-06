@@ -1,0 +1,3 @@
+DEFINITION MODULE Bar;
+TYPE Status = ( Success, Failure );
+END Bar.

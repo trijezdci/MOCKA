@@ -1,0 +1,8 @@
+DEFINITION MODULE PrivateAPI PRIVATE TO ClientMod;
+
+(* Test Library for Private Module Tests *)
+
+PROCEDURE Magic () : CARDINAL;
+
+END PrivateAPI.
+

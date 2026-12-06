@@ -1,0 +1,46 @@
+(*!m2pim+mocka*) (* Copyright (C) 2026 by Benjamin Kowarsch *)
+
+DEFINITION MODULE Card64IO;
+
+(* Console IO library for Type CARD64T *)
+
+
+FROM CARD64 IMPORT CARD64T;
+
+FROM NumStatus IMPORT Status;
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  Card64IO.Read(n, stat)
+ * --------------------------------------------------------------------------
+ * Read unformatted decimal number from console and pass it in n.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Read ( VAR n : CARD64T; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  Card64IO.Write(n)
+ * --------------------------------------------------------------------------
+ * Write n unformatted to console.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Write ( n : CARD64T );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  Card64IO.WriteF(fmt, n)
+ * --------------------------------------------------------------------------
+ * Write n formatted to console following format fmt.
+ *
+ * fmt | radix    | separation       | digit grouping
+ * ----+----------+------------------+---------------
+ * ',' | decimal  | comma separated  | 3 digits 
+ * '.' | decimal  | period separated | 3 digits
+ * 'x' | radix-16 | colon separated  | 8 digits
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE WriteF ( fmt : CHAR; n : CARD64T );
+
+
+END Card64IO.

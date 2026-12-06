@@ -1,0 +1,3 @@
+DEFINITION MODULE Cereal;
+TYPE Cereal = ( Wheat, Rye, Barley );
+END Cereal.

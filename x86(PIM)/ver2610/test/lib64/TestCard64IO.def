@@ -1,0 +1,13 @@
+(*!m2pim+mocka*) (* Copyright (C) 2026 by Benjamin Kowarsch *)
+
+DEFINITION MODULE TestCard64IO;
+
+(* Test Suite for Card64IO *)
+
+PROCEDURE RunTests ( VAR passed, failed : CARDINAL );
+(* Visual console IO tests *)
+
+PROCEDURE testCount () : CARDINAL;
+(* Returns the number of tests in this test suite *)
+
+END TestCard64IO.

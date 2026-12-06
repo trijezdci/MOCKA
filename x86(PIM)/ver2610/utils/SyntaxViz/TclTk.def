@@ -1,0 +1,67 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * SyntaxViz Version 1.0                                                    *
+ *                                                                          *
+ * Tk Toolkit Application for EBNF Grammar Visualisation                    *
+ *                                                                          *
+ * Copyright (C) 2026 by Benjamin Kowarsch <trijezdci@github>               *
+ *                                                                          *
+ * License                                                                  *
+ *   GNU General Public License Version 2 (GPL2)                            *
+ *                                                                          *
+ * Credit                                                                   *
+ *   Renderer based on the SQLite bubble diagram generator tcl/tk script    *
+ *                                                                          *
+ * Output                                                                   *
+ *   draws diagrams on Tk canvas                                            *
+ *   writes postscript (.ps) file of the same name as the input file (.gll) *
+ *                                                                          *
+ * Usage                                                                    *
+ *   $ SyntaxViz grammar-file.gll [production-name]                         *
+ * ------------------------------------------------------------------------ *)
+
+FOREIGN DEFINITION MODULE TclTk;
+
+(* Interface to the Tcl/Tk C Library (libtcl, libtk) *)
+
+FROM SYSTEM IMPORT ADDRESS ;
+FROM Arguments IMPORT ArgTable ;
+
+CONST
+  TCL_OK       = 0;
+  TCL_ERROR    = 1;
+  TCL_RETURN   = 2;
+  TCL_BREAK    = 3;
+  TCL_CONTINUE = 4;
+
+TYPE
+  TclInterp     = ADDRESS;
+  ClientData    = ADDRESS;
+  TclArgv       = ArgTable;
+  TclCmdProc    = PROCEDURE ( ClientData, TclInterp, INTEGER, TclArgv ) : INTEGER;
+  TclDeleteProc = PROCEDURE ( ClientData );
+  TclFreeProc   = PROCEDURE ( ADDRESS );
+
+PROCEDURE Tcl_CreateInterp () : TclInterp;
+PROCEDURE Tcl_DeleteInterp ( interp : TclInterp );
+PROCEDURE Tcl_Init  (interp : TclInterp ) : INTEGER;
+PROCEDURE Tk_Init ( interp : TclInterp ) : INTEGER;
+
+PROCEDURE Tcl_Eval ( interp : TclInterp; script : ADDRESS ) : INTEGER;
+PROCEDURE Tcl_EvalFile ( interp : TclInterp; fileName : ADDRESS ) : INTEGER;
+PROCEDURE Tcl_GetStringResult ( interp : TclInterp ) : ADDRESS;
+PROCEDURE Tcl_SetResult ( interp : TclInterp; result : ADDRESS; freeProc : TclFreeProc );
+
+PROCEDURE Tcl_CreateCommand
+  ( interp     : TclInterp ;
+    cmdName    : ADDRESS ;
+    proc       : TclCmdProc ;
+    clientData : ClientData ;
+    deleteProc : TclDeleteProc ) : ADDRESS;
+
+PROCEDURE Tcl_DeleteCommand ( interp : TclInterp; cmdName : ADDRESS ) : INTEGER;
+
+PROCEDURE Tk_MainLoop ();
+
+END TclTk.

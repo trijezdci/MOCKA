@@ -1,0 +1,18 @@
+#!/bin/sh
+#
+# (c) GMD Karlsruhe   v. 5. August 2012
+
+# List script called by mocka
+
+SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
+LIST=/tmp/$1.$$
+SRC=$1
+ERROR=$2
+
+trap "rm -f $LIST; exit 5" 3
+"$SCRIPT_DIR/Lister" "$SRC" "$ERROR" "$LIST"
+${EDITOR:-vi} "$LIST" < /dev/tty
+"$SCRIPT_DIR/Unlister" "$SRC" "$LIST"
+rm -f "$LIST" "$ERROR"
+
+# EOF

@@ -1,0 +1,4 @@
+DEFINITION MODULE Foo;
+IMPORT Bar;
+TYPE Status = Bar.Status;
+END Foo.

@@ -1,0 +1,9 @@
+DEFINITION MODULE OpaqueType;
+
+TYPE OpaqueHandle;
+
+PROCEDURE MakeNil () : OpaqueHandle;
+PROCEDURE isNil ( handle : OpaqueHandle ) : BOOLEAN;
+
+END OpaqueType.
+
