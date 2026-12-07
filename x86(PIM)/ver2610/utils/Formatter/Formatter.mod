@@ -1,13 +1,11 @@
 (*!m2pim+mocka*)
 
 (* ------------------------------------------------------------------------ *
- * MOCKA Modula-2 Source Code Formatter, Version 1.0                        *
+ * MOCKA Modula-2 Source Code Formatter, Version 1.1                        *
  *                                                                          *
  * Copyright (C) 2026 Benjamin Kowarsch                                     *
  *                                                                          *
  * Licensed under the GNU General Public License Ver 2 (GPL2)               *
- *                                                                          *
- * This utility program was created with the aid of Google Gemini           *
  * ------------------------------------------------------------------------ *)
 
 MODULE Formatter;
@@ -15,9 +13,6 @@ MODULE Formatter;
 (* Modula-2 Source Code Formatter *)
 
 (* Reformats a given Modula-2 source file with given indentation.
-
-   It replaces synonyms '~', '&' and '<>' with NOT, AND and '#',
-   and it converts any octal literals to hexadecimal literals.
    TAB is expanded, CRLF replaced with LF, FF passed through.
    Any other control codes are stripped out.
    
@@ -74,7 +69,6 @@ VAR
   inCol         : CARDINAL;
   outCol        : CARDINAL;
   wrapIndent    : INTEGER;
-  lastBreakCol  : CARDINAL;
   pendingSpaces : CARDINAL;
 
   (* Formatting State *)
@@ -94,6 +88,7 @@ VAR
   inDefModule   : BOOLEAN;
   inProcHeader  : BOOLEAN;
   inImport      : BOOLEAN;
+  inPrivateList : BOOLEAN;
   inCaseHeader  : BOOLEAN;
   afterEndLine  : BOOLEAN;
   endScopeKind  : CHAR;
@@ -132,7 +127,7 @@ BEGIN
     raw := CHAR(b);
 
     IF raw = TAB THEN
-      (* Expand TAB to spaces using indentStep as tab-stop width *)
+      (* expand TAB to spaces using indentStep as tab-stop width *)
       pendingSpaces := (indentStep - ((inCol - 1) MOD indentStep)) - 1;
       curChar := ' ';
       hasChar := TRUE;
@@ -151,7 +146,7 @@ BEGIN
       INC(inCol);
       RETURN;
     END;
-    (* All other control characters are stripped *)
+    (* all other control characters are stripped *)
   END;
 END NextChar;
 
@@ -196,20 +191,21 @@ END IsHexDigit;
 
 PROCEDURE IsKeyword(VAR s : ARRAY OF CHAR) : BOOLEAN;
 BEGIN
-  RETURN StrEqual(s, "AND") OR StrEqual(s, "ARRAY") OR StrEqual(s, "BEGIN") OR
-         StrEqual(s, "BY") OR StrEqual(s, "CASE") OR StrEqual(s, "CONST") OR
-         StrEqual(s, "DEFINITION") OR StrEqual(s, "DIV") OR StrEqual(s, "DO") OR
-         StrEqual(s, "ELSE") OR StrEqual(s, "ELSIF") OR StrEqual(s, "END") OR
-         StrEqual(s, "EXIT") OR StrEqual(s, "EXPORT") OR StrEqual(s, "FOR") OR
-         StrEqual(s, "FOREIGN") OR StrEqual(s, "FROM") OR StrEqual(s, "IF") OR
-         StrEqual(s, "IMPLEMENTATION") OR StrEqual(s, "IMPORT") OR StrEqual(s, "IN") OR
-         StrEqual(s, "LOOP") OR StrEqual(s, "MOD") OR StrEqual(s, "MODULE") OR
-         StrEqual(s, "NOT") OR StrEqual(s, "OF") OR StrEqual(s, "OR") OR
-         StrEqual(s, "POINTER") OR StrEqual(s, "PRIVATE") OR StrEqual(s, "PROCEDURE") OR
-         StrEqual(s, "QUALIFIED") OR StrEqual(s, "RECORD") OR StrEqual(s, "REPEAT") OR
-         StrEqual(s, "RETURN") OR StrEqual(s, "SET") OR StrEqual(s, "THEN") OR
-         StrEqual(s, "TO") OR StrEqual(s, "TYPE") OR StrEqual(s, "UNTIL") OR
-         StrEqual(s, "VAR") OR StrEqual(s, "WHILE") OR StrEqual(s, "WITH");
+  RETURN StrEqual(s, "AND") OR StrEqual(s, "ARRAY") OR StrEqual(s, "BEGIN")
+    OR StrEqual(s, "BY") OR StrEqual(s, "CASE") OR StrEqual(s, "CONST")
+    OR StrEqual(s, "DEFINITION") OR StrEqual(s, "DIV") OR StrEqual(s, "DO")
+    OR StrEqual(s, "ELSE") OR StrEqual(s, "ELSIF") OR StrEqual(s, "END")
+    OR StrEqual(s, "EXIT") OR StrEqual(s, "EXPORT") OR StrEqual(s, "FOR")
+    OR StrEqual(s, "FOREIGN") OR StrEqual(s, "FROM") OR StrEqual(s, "IF")
+    OR StrEqual(s, "IMPLEMENTATION") OR StrEqual(s, "IMPORT")
+    OR StrEqual(s, "IN") OR StrEqual(s, "LOOP") OR StrEqual(s, "MOD")
+    OR StrEqual(s, "MODULE") OR StrEqual(s, "NOT") OR StrEqual(s, "OF")
+    OR StrEqual(s, "OR") OR StrEqual(s, "POINTER") OR StrEqual(s, "PRIVATE")
+    OR StrEqual(s, "PROCEDURE") OR StrEqual(s, "QUALIFIED")
+    OR StrEqual(s, "RECORD") OR StrEqual(s, "REPEAT") OR StrEqual(s, "RETURN")
+    OR StrEqual(s, "SET") OR StrEqual(s, "THEN") OR StrEqual(s, "TO")
+    OR StrEqual(s, "TYPE") OR StrEqual(s, "UNTIL") OR StrEqual(s, "VAR")
+    OR StrEqual(s, "WHILE") OR StrEqual(s, "WITH");
 END IsKeyword;
 
 (* --- Lexer --- *)
@@ -263,61 +259,6 @@ BEGIN
   END;
 END ReadComment;
 
-PROCEDURE OctalToHexToken(VAR tok : Token; isChar : BOOLEAN);
-VAR
-  i, len, d : CARDINAL;
-  val       : LONGCARD;
-  nibbles   : ARRAY [0..15] OF CHAR;
-  nCount    : CARDINAL;
-  idx       : CARDINAL;
-BEGIN
-  val := 0;
-  len := 0;
-  WHILE (tok.text[len] # NUL) AND (tok.text[len] # 'B') AND (tok.text[len] # 'C') DO
-    d := ORD(tok.text[len]) - ORD('0');
-    val := val * 8 + LONGCARD(d);
-    INC(len);
-  END;
-
-  nCount := 0;
-  REPEAT
-    d := CARDINAL(val MOD 16);
-    IF d < 10 THEN
-      nibbles[nCount] := CHR(ORD('0') + d);
-    ELSE
-      nibbles[nCount] := CHR(ORD('A') + (d - 10));
-    END;
-    INC(nCount);
-    val := val DIV 16;
-  UNTIL val = 0;
-
-  idx := 0;
-  tok.text[0] := NUL;
-
-  IF isChar THEN
-    AppendChar(tok, idx, 'C');
-    AppendChar(tok, idx, 'H');
-    AppendChar(tok, idx, 'R');
-    AppendChar(tok, idx, '(');
-  END;
-
-  IF nibbles[nCount - 1] >= 'A' THEN
-    AppendChar(tok, idx, '0');
-  END;
-
-  FOR i := nCount TO 1 BY -1 DO
-    AppendChar(tok, idx, nibbles[i - 1]);
-  END;
-  AppendChar(tok, idx, 'H');
-
-  IF isChar THEN
-    AppendChar(tok, idx, ')');
-    tok.kind := tkIdent;
-  ELSE
-    tok.kind := tkNumber;
-  END;
-END OctalToHexToken;
-
 PROCEDURE GetToken(VAR tok : Token);
 VAR
   idx   : CARDINAL;
@@ -349,7 +290,7 @@ BEGIN
     RETURN;
   END;
 
-  (* Identifier or Keyword *)
+  (* identifier or resword *)
   IF IsAlpha(curChar) THEN
     WHILE hasChar AND (IsAlpha(curChar) OR IsDigit(curChar)) DO
       AppendChar(tok, idx, curChar);
@@ -363,19 +304,30 @@ BEGIN
     RETURN;
   END;
 
-  (* Number: Decimal, Hex (...H), Octal (...B -> ...H), Octal Char (...C -> CHR(...H)), Real *)
+  (* Nnumber: 0x... Hex, Decimal, ...H Hex, ...B Octal, ...C Octal Char, Real *)
   IF IsDigit(curChar) THEN
     tok.kind := tkNumber;
+    IF curChar = '0' THEN
+      AppendChar(tok, idx, curChar);
+      NextChar;
+      IF hasChar AND (curChar = 'x') THEN
+        AppendChar(tok, idx, 'x');
+        NextChar;
+        WHILE hasChar AND IsHexDigit(curChar) DO
+          AppendChar(tok, idx, curChar);
+          NextChar;
+        END;
+        RETURN;
+      END;
+    END;
+
     WHILE hasChar AND (IsHexDigit(curChar) OR (curChar = 'H')) DO
       AppendChar(tok, idx, curChar);
       NextChar;
     END;
 
-    IF (idx >= 2) AND (tok.text[idx - 1] = 'B') THEN
-      OctalToHexToken(tok, FALSE);
-      RETURN;
-    ELSIF (idx >= 2) AND (tok.text[idx - 1] = 'C') THEN
-      OctalToHexToken(tok, TRUE);
+    IF (idx >= 2)
+      AND ((tok.text[idx - 1] = 'B') OR (tok.text[idx - 1] = 'C')) THEN
       RETURN;
     END;
 
@@ -387,7 +339,8 @@ BEGIN
         hasChar := TRUE;
       ELSE
         AppendChar(tok, idx, '.');
-        WHILE hasChar AND (IsDigit(curChar) OR (curChar = 'E') OR (curChar = '+') OR (curChar = '-')) DO
+        WHILE hasChar AND (IsDigit(curChar)
+          OR (curChar = 'E') OR (curChar = '+') OR (curChar = '-')) DO
           AppendChar(tok, idx, curChar);
           NextChar;
         END;
@@ -396,7 +349,7 @@ BEGIN
     RETURN;
   END;
 
-  (* String Literal *)
+  (* string Literal *)
   IF (curChar = '"') OR (curChar = "'") THEN
     tok.kind := tkString;
     quote := curChar;
@@ -413,7 +366,7 @@ BEGIN
     RETURN;
   END;
 
-  (* Punctuation, Operators, & Legacy Synonym Normalization (~, &, <>) *)
+  (* punctuation & operators — legacy synonyms (~, &, <>) are preserved *)
   CASE curChar OF
     '(' :
       NextChar;
@@ -431,14 +384,15 @@ BEGIN
   | ';' : tok.kind := tkSemi;   AppendChar(tok, idx, ';'); NextChar;
   | ',' : tok.kind := tkComma;  AppendChar(tok, idx, ','); NextChar;
   | '^' : tok.kind := tkCaret;  AppendChar(tok, idx, '^'); NextChar;
+
   | '|' : tok.kind := tkBar;    AppendChar(tok, idx, '|'); NextChar;
   | '~' :
       tok.kind := tkKeyword;
-      Assign(tok.text, "NOT");
+      AppendChar(tok, idx, '~');
       NextChar;
   | '&' :
       tok.kind := tkKeyword;
-      Assign(tok.text, "AND");
+      AppendChar(tok, idx, '&');
       NextChar;
   | '.' :
       NextChar;
@@ -466,7 +420,8 @@ BEGIN
       NextChar;
       IF hasChar AND (curChar = '>') THEN
         tok.kind := tkOp;
-        AppendChar(tok, idx, '#');
+        AppendChar(tok, idx, '<');
+        AppendChar(tok, idx, '>');
         NextChar;
       ELSIF hasChar AND (curChar = '=') THEN
         tok.kind := tkOp;
@@ -595,7 +550,7 @@ BEGIN
     IF s[i] = LF THEN hasNL := TRUE END;
   END;
 
-  (* Leave multi-line box comments untouched; wrap long single-line comments *)
+  (* leave multi-line box comments untouched but wrap long single-line comments *)
   IF hasNL OR ((outCol + len) <= MaxLineLen) OR (len < 6) THEN
     EmitText(s);
     RETURN;
@@ -615,10 +570,12 @@ BEGIN
     ELSE
       wordEnd := i;
       WHILE (wordEnd < len) AND (s[wordEnd] # ' ') AND
-            NOT ((wordEnd + 1 < len) AND (s[wordEnd] = '*') AND (s[wordEnd + 1] = ')')) DO
+        NOT ((wordEnd + 1 < len) AND (s[wordEnd] = '*')
+        AND (s[wordEnd + 1] = ')')) DO
         INC(wordEnd);
       END;
-      IF (NOT firstOnLine) AND ((outCol + 1 + (wordEnd - i)) > MaxLineLen - 3) THEN
+      IF (NOT firstOnLine)
+        AND ((outCol + 1 + (wordEnd - i)) > MaxLineLen - 3) THEN
         WriteCh(' ');
         WriteCh('*');
         WriteCh(')');
@@ -654,7 +611,8 @@ END EmitWrappedComment;
 
 PROCEDURE IsUnarySign(prev, cur : Token) : BOOLEAN;
 BEGIN
-  IF (cur.kind # tkOp) OR ((NOT StrEqual(cur.text, "-")) AND (NOT StrEqual(cur.text, "+"))) THEN
+  IF (cur.kind # tkOp) OR ((NOT StrEqual(cur.text, "-"))
+    AND (NOT StrEqual(cur.text, "+"))) THEN
     RETURN FALSE;
   END;
   RETURN (prev.kind = tkNewline) OR (prev.kind = tkLParen) OR (prev.kind = tkLBrack) OR
@@ -684,6 +642,11 @@ BEGIN
     RETURN FALSE;
   END;
 
+  (* keep ~ attached to its operand when used as unary NOT *)
+  IF (prev.kind = tkKeyword) AND StrEqual(prev.text, "~") THEN
+    RETURN FALSE;
+  END;
+
   IF cur.kind = tkSemi THEN RETURN FALSE END;
   IF (cur.kind = tkLBrack) OR (prev.kind = tkLBrack) THEN RETURN FALSE END;
   IF cur.kind = tkRBrack THEN RETURN FALSE END;
@@ -699,8 +662,8 @@ END NeedsSpaceBetween;
 
 PROCEDURE IsBreakBeforeTok(prev, cur : Token) : BOOLEAN;
 BEGIN
-  (* Break BEFORE boolean/relational/arithmetic operators so they lead the continuation line *)
-  IF (cur.kind = tkKeyword) AND (StrEqual(cur.text, "AND")
+  (* break BEFORE boolean/relational/arithmetic operators *)
+  IF (cur.kind = tkKeyword) AND (StrEqual(cur.text, "AND") OR StrEqual(cur.text, "&")
     OR StrEqual(cur.text, "OR") OR StrEqual(cur.text, "DIV")
     OR StrEqual(cur.text, "MOD") OR StrEqual(cur.text, "IN")) THEN
     RETURN TRUE;
@@ -710,8 +673,6 @@ BEGIN
   END;
   RETURN FALSE;
 END IsBreakBeforeTok;
-
-(* --- Main Formatter Loop --- *)
 
 (* --- Main Formatter Loop --- *)
 
@@ -731,6 +692,7 @@ BEGIN
   inDefModule       := FALSE;
   inProcHeader      := FALSE;
   inImport          := FALSE;
+  inPrivateList     := FALSE;
   inCaseHeader      := FALSE;
   afterEndLine      := FALSE;
   endScopeKind      := 'M';
@@ -752,7 +714,7 @@ BEGIN
 
     IF curTok.kind = tkNewline THEN
       IF afterEndLine AND (prevTok.kind # tkSemi) AND (prevTok.kind # tkDot) THEN
-        (* Wait briefly in case ';' follows on the next line *)
+        (* wait briefly in case ';' follows on the next line *)
       ELSIF NOT atLineStart THEN
         IF NOT IsBreakBeforeTok(prevTok2, prevTok) THEN
           EmitNewline;
@@ -865,11 +827,13 @@ BEGIN
           IF UseCRLF THEN WriteCh(CR) END;
           WriteCh(LF);
         END;
-      ELSIF (curTok.kind = tkKeyword) AND StrEqual(curTok.text, "PROCEDURE") AND (parenDepth = 0) THEN
+      ELSIF (curTok.kind = tkKeyword)
+        AND StrEqual(curTok.text, "PROCEDURE") AND (parenDepth = 0) THEN
         inExpr := FALSE;
         EmitNewline;
         IF NOT followsProcHeader THEN
-          IF (prevTok.kind = tkComment) OR ((prevTok.kind = tkNewline) AND (prevTok2.kind = tkComment)) THEN
+          IF (prevTok.kind = tkComment)
+            OR ((prevTok.kind = tkNewline) AND (prevTok2.kind = tkComment)) THEN
             IF blankLines < 1 THEN
               IF UseCRLF THEN WriteCh(CR) END;
               WriteCh(LF);
@@ -888,7 +852,7 @@ BEGIN
       END;
       followsProcHeader := FALSE;
 
-      (* 2. Adjust indentation BEFORE printing PROCEDURE or closing block tokens *)
+      (* 2. Adjust indentation BEFORE emitting PROCEDURE or closing block tokens *)
       IF curTok.kind = tkKeyword THEN
         IF StrEqual(curTok.text, "PROCEDURE") AND (parenDepth = 0) THEN
           IF TopScope() = 'P' THEN
@@ -925,10 +889,13 @@ BEGIN
         END;
       END;
 
-      (* Soft line-wrap check with lookahead margin *)
-      IF (NOT atLineStart) AND (NOT afterEndLine) AND (curTok.kind # tkSemi) AND (curTok.kind # tkRParen) THEN
-        IF (IsBreakBeforeTok(prevTok, curTok) AND ((outCol + 1 + Length(curTok.text) + 26) > MaxLineLen))
-          OR ((prevTok.kind = tkComma) AND (parenDepth > 0) AND ((outCol + 1 + Length(curTok.text) + 6) > MaxLineLen)) THEN
+      (* soft line-wrap check with lookahead margin *)
+      IF (NOT atLineStart) AND (NOT afterEndLine)
+        AND (curTok.kind # tkSemi) AND (curTok.kind # tkRParen) THEN
+        IF (IsBreakBeforeTok(prevTok, curTok)
+          AND ((outCol + 1 + Length(curTok.text) + 26) > MaxLineLen))
+          OR ((prevTok.kind = tkComma) AND ((parenDepth > 0) OR inPrivateList)
+          AND ((outCol + 1 + Length(curTok.text) + 6) > MaxLineLen)) THEN
           IF UseCRLF THEN
             WriteCh(CR);
           END;
@@ -948,7 +915,8 @@ BEGIN
         StrEqual(curTok.text, "MODULE")) AND
         (scopeTop < 0) THEN
           effectiveIndent := 0;
-        ELSIF (curTok.kind = tkBar) AND ((TopScope() = 'C') OR (TopScope() = 'V')) THEN
+        ELSIF (curTok.kind = tkBar)
+          AND ((TopScope() = 'C') OR (TopScope() = 'V')) THEN
           effectiveIndent := indentLevel;
         ELSE
           isSectionKw := (curTok.kind = tkKeyword) AND
@@ -1003,6 +971,9 @@ BEGIN
             PushScope('M');
             indentLevel := 0;
           END;
+        ELSIF StrEqual(curTok.text, "PRIVATE")
+          AND (TopScope() = 'M') AND (prevTok.kind = tkIdent) THEN
+          inPrivateList := TRUE;
         ELSIF StrEqual(curTok.text, "FROM") OR StrEqual(curTok.text, "IMPORT") THEN
           inImport := TRUE;
         ELSIF StrEqual(curTok.text, "PROCEDURE") AND (parenDepth = 0) THEN
@@ -1076,6 +1047,7 @@ BEGIN
         inExpr := TRUE;
       ELSIF curTok.kind = tkSemi THEN
         inImport := FALSE;
+        inPrivateList := FALSE;
         inExpr := FALSE;
         IF inProcHeader AND (parenDepth = 0) THEN
           inProcHeader := FALSE;
@@ -1142,7 +1114,6 @@ VAR
   argc     : SHORTCARD;
   argv     : ArgTable;
   bakName  : ARRAY [0..255] OF CHAR;
-  renameOk : BOOLEAN;
 BEGIN
   GetArgs(argc, argv);
 
@@ -1156,12 +1127,12 @@ BEGIN
 
   IF (argc = 3) AND ParseCard(argv^[2]^, indentStep) AND
      (indentStep >= MinIndent) AND (indentStep <= MaxIndent) THEN
-    (* Use parsed indentStep *)
+    (* use parsed indentStep *)
   ELSE
     indentStep := DefaultIndent;
   END;
 
-  (* Rename original file to <filename>.OLD before formatting in place *)
+  (* rename original file to <filename>.OLD before formatting in place *)
   Assign(bakName, inName);
   Append(bakName, ".OLD");
   IF rename(ADR(inName), ADR(bakName)) # 0 THEN
@@ -1202,4 +1173,3 @@ BEGIN
   WriteString("re-formatted file : "); WriteString(inName); WriteLn;
   WriteString("original saved as : "); WriteString(bakName); WriteLn;
 END Formatter.
-
