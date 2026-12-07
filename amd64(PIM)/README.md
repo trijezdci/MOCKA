@@ -1,19 +1,29 @@
-## What this repository is for
-Intermediary port of MOCKA i386 to AMD64 for use as dev tool for the 64-bit MOCKA rewrite.
+# MOCKA amd64(PIM)
+
+Transitional **64-bit Port** of the 32-bit MOCKA Modula-2 Compiler System, originally by GMD
+
+## Purpose
+The transitional 64-bit compiler will be used for the development and bootstrapping of the next generation 64-bit MOCKA compiler toolchain, implementing Modula-2 R10.
+
+## Features
+The transitional 64-bit compiler will have feature parity with the 32-bit compiler.
+
+## Target Architecture
+* AMD x86-64
+* will generate [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
 
 ## What work is being done
 
 ### 64-bit conversion
-* remove types `SHORTCARD` and `SHORTINT`
-* add 64-bit signed and unsigned type libraries for constant evaluation
-* change `CARDINAL` and `INTEGER` from aliases to native 32-bit types
-* change `LONGCARD` and `LONGINT` from 32-bit to 64-bit
+* reassign `LONGCARD` to `CARDINAL64` and `LONGINT` to `INTEGER64`
 * change all pointer types to 64-bit
+* rewrite runtime support libraries for AMD64
+* derive a code generator description for AMD64
+* generate a new AMD64 backend and replace the i386 backend
 
 **Note:** type `BITSET` will remain 32-bit
 
-### Some clean-up
-* readability
-* remove octal literals
-* remove synonyms `&`, `~` and `<>`
-* make `TSIZE` pervasive and move `SIZE` into `SYSTEM`
+**Status:** work in progress, repository not yet populated
+
+\[END OF FILE\]
+
