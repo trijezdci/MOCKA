@@ -77,6 +77,8 @@ DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
 (* This module can only be imported by the modules in the client list *)
 ```
 
+### Re-Export
+
 * syntax in support of re-export on import has been added
 
 ```modula2
