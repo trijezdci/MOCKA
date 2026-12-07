@@ -67,7 +67,6 @@ where
 
 * synonyms `~`, `&` and `<>` have been removed
 * type conversion operator `::` has been added
-* a conversion utility is provided to convert source files containing these symbols
 
 ### Private Modules
 
@@ -88,5 +87,10 @@ IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 
 * many inconsistencies and bugs have been fixed
 * for details see the change log at [CHANGES.md](./ver2610/CHANGES.md)
+
+### Utilities
+
+* a conversion utility is provided to convert source files containing removed syntax
+
 
 \[END OF FILE\]
