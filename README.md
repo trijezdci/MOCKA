@@ -52,6 +52,10 @@ Although this will be based on a pre-existing front-end and the backend code wil
 
 Most of the legacy Modula-2 code has long been migrated to other languages. There is very little left that requires consideration. And where such legacy code exists, a migration of 64-bit will almost certainly require a migration effort anyhow. The most common use case is to run example programs from the existing Modula-2 literature. To bridge the differences in syntax, source-to-source translation tools can be used. There is no need to burden the compiler with backwards compatibility. The current MOCKA version 2610 includes such a translation tool. Eternal backwards compatibility is the mother of all evil in software.
 
+### Work In Progress
+
+README files in this repository are being edited. (status Dec 7, 2026)
+
 ---
 
 #### References
