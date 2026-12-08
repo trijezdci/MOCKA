@@ -11,6 +11,7 @@ The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 ## Target Architecture
 * AMD x86-64
 * generates [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
+* supports ELF and Mach-O
 
 ## What work has been done
 
@@ -18,7 +19,8 @@ The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 * type `LONGCARD` reassigned to `CARDINAL64`
 * type `LONGINT` reassigned to `INTEGER64`
 * pointer types changed to 64-bit
-* AMD64 code generator description developed
+* Mach-O support and -mach option added
+* new AMD64 code generator description written
 * i386 backend replaced with AMD64 backend
 * runtime support libraries rewritten for AMD64
 * cross compiler to 64-bit compiled and built
