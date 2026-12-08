@@ -10,8 +10,8 @@ The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 
 ## Target Architecture
 * AMD x86-64
+* supports ELF and Mach-O conventions
 * generates [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
-* supports ELF and Mach-O
 
 ## What work has been done
 
