@@ -23,10 +23,10 @@ The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 * runtime support libraries rewritten for AMD64
 * cross compiler to 64-bit compiled and built
 
-### What work is being done now
+## What work is being done now
 * setting up 64-bit environment for bootstrapping and testing
 
-### What work remains to be done
+## What work remains to be done
 * bootstrap self-hosting compiler on 64-bit
 * testing the self-hosting compiler
 
