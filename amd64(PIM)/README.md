@@ -16,9 +16,9 @@ The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 ## What work has been done
 
 ### 64-bit conversion
+* pointer types changed to 64-bit
 * type `LONGCARD` reassigned to `CARDINAL64`
 * type `LONGINT` reassigned to `INTEGER64`
-* pointer types changed to 64-bit
 * Mach-O support and -mach option added
 * new AMD64 code generator description written
 * i386 backend replaced with AMD64 backend
