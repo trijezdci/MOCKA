@@ -6,16 +6,17 @@ Transitional **64-bit Port** of the 32-bit MOCKA Modula-2 Compiler System, origi
 The transitional 64-bit compiler will be used for the development and bootstrapping of the next generation 64-bit MOCKA compiler toolchain, implementing Modula-2 R10.
 
 ## Features
-The transitional 64-bit compiler will have feature parity with the 32-bit compiler.
+The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 
 ## Target Architecture
 * AMD x86-64
-* generate [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
+* generates [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
 
 ## What work has been done
 
 ### 64-bit conversion
-* types `LONGCARD` reassigned to `CARDINAL64` and `LONGINT` to `INTEGER64`
+* type `LONGCARD` reassigned to `CARDINAL64`
+* type `LONGINT` reassigned to `INTEGER64`
 * pointer types changed to 64-bit
 * AMD64 code generator description developed
 * i386 backend replaced with AMD64 backend
