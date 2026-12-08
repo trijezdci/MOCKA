@@ -10,20 +10,28 @@ The transitional 64-bit compiler will have feature parity with the 32-bit compil
 
 ## Target Architecture
 * AMD x86-64
-* will generate [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
+* generate [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
 
-## What work is being done
+## What work has been done
 
 ### 64-bit conversion
-* reassign `LONGCARD` to `CARDINAL64` and `LONGINT` to `INTEGER64`
-* change all pointer types to 64-bit
-* rewrite runtime support libraries for AMD64
-* derive a code generator description for AMD64
-* generate a new AMD64 backend and replace the i386 backend
+* types `LONGCARD` reassigned to `CARDINAL64` and `LONGINT` to `INTEGER64`
+* pointer types changed to 64-bit
+* AMD64 code generator description developed
+* i386 backend replaced with AMD64 backend
+* runtime support libraries rewritten for AMD64
+* cross compiler to 64-bit compiled and built
 
-**Note:** type `BITSET` will remain 32-bit
+### What work is being done now
+* setting up 64-bit environment for bootstrapping and testing
 
-**Status:** work in progress, repository not yet populated
+### What work remains to be done
+* bootstrap self-hosting compiler on 64-bit
+* testing the self-hosting compiler
+
+**Note:** the 64-bit repository has not been populated yet
+
+**Status:** December 8th, 2026
 
 \[END OF FILE\]
 
