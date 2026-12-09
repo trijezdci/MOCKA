@@ -1,7 +1,7 @@
 (*!m2pim+mocka*)
 
 (* ------------------------------------------------------------------------ *
- * MOCKA Modula-2 Template Engine, Version 1.0                              *
+ * MOCKA Modula-2 Template Engine, Version 1.1                              *
  *                                                                          *
  * Copyright (C) 2026 Benjamin Kowarsch                                     *
  *                                                                          *
@@ -22,12 +22,17 @@ MODULE M2TE;
 
    Usage:
 
-   m2te @param-file template-file
+   m2te library-file template-file
 
    Examples:
 
-   m2te @intstack-def.args Stacks.gen.def
-   m2te @intstack-mod.args Stacks.gen.mod
+   m2te IntegerStack.def Stacks.gen.def
+   => reads key/value list from IntegerStack.def.args
+   => generates library IntegerStack.def
+
+   m2te IntegerStack.mod Stacks.gen.mod
+   => reads key/value list from IntegerStack.mod.args
+   => generates library IntegerStack.mod
    ------------------------------------------------------------------------- *)
 
 FROM SYSTEM IMPORT BYTE, ADR;
