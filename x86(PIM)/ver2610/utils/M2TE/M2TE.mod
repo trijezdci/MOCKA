@@ -1,7 +1,7 @@
 (*!m2pim+mocka*)
 
 (* ------------------------------------------------------------------------ *
- * MOCKA Modula-2 Template Engine, Version 1.1                              *
+ * MOCKA Modula-2 Template Engine, Version 1.2                              *
  *                                                                          *
  * Copyright (C) 2026 Benjamin Kowarsch                                     *
  *                                                                          *
@@ -22,16 +22,18 @@ MODULE M2TE;
 
    Usage:
 
-   m2te library-file template-file
+   m2te library-filename template-name
 
    Examples:
 
-   m2te IntegerStack.def Stacks.gen.def
+   m2te IntegerStack.def Stacks
    => reads key/value list from IntegerStack.def.args
+   => reads template from Stacks.gen.def
    => generates library IntegerStack.def
 
-   m2te IntegerStack.mod Stacks.gen.mod
+   m2te IntegerStack.mod Stacks
    => reads key/value list from IntegerStack.mod.args
+   => reads template from Stacks.gen.mod
    => generates library IntegerStack.mod
    ------------------------------------------------------------------------- *)
 
@@ -65,7 +67,6 @@ VAR
   outFile      : File;
   paramName    : ARRAY [0..MaxNameLen-1] OF CHAR;
   tmplName     : ARRAY [0..MaxNameLen-1] OF CHAR;
-  libName      : ARRAY [0..MaxNameLen-1] OF CHAR;
   outName      : ARRAY [0..MaxNameLen-1] OF CHAR;
 
   curChar      : CHAR;
@@ -212,45 +213,46 @@ END ContainsSubstr;
 
 (* --- Output & Parameter Filename Construction --- *)
 
-PROCEDURE BuildFilenames(VAR lib, tmpl, param, out : ARRAY OF CHAR);
+PROCEDURE BuildFilenames(VAR out, tmplBase, param, tmpl : ARRAY OF CHAR);
 VAR
-  len, i, pos : CARDINAL;
-  found       : BOOLEAN;
-  suffix      : ARRAY [0..MaxNameLen-1] OF CHAR;
+  len, i, dotPos : CARDINAL;
+  found          : BOOLEAN;
+  suffix         : ARRAY [0..MaxNameLen-1] OF CHAR;
 BEGIN
-  len := Length(tmpl);
+  len := Length(out);
   found := FALSE;
-  pos := 0;
+  dotPos := 0;
 
-  (* Look for ".gen." followed by at least one suffix character *)
-  IF len >= 6 THEN
-    FOR i := 1 TO len - 5 DO
-      IF (tmpl[i] = '.') AND (tmpl[i + 1] = 'g') AND
-         (tmpl[i + 2] = 'e') AND (tmpl[i + 3] = 'n') AND
-         (tmpl[i + 4] = '.') THEN
-        pos := i;
+  (* Find the last '.' in library-filename (ignore '.' inside directory names) *)
+  IF len >= 2 THEN
+    FOR i := 1 TO len - 1 DO
+      IF out[i] = '.' THEN
+        dotPos := i;
         found := TRUE;
+      ELSIF out[i] = '/' THEN
+        found := FALSE;
       END;
     END;
   END;
 
-  IF NOT found THEN
-    Abort("template filename must contain '.gen.' middle suffix");
+  IF (NOT found) OR (dotPos + 1 >= len) THEN
+    Abort("library filename must include a suffix (e.g. '.def' or '.mod')");
   END;
 
-  (* Extract trailing extension including leading '.', e.g. ".def" or ".mod" *)
-  FOR i := pos + 4 TO len - 1 DO
-    suffix[i - (pos + 4)] := tmpl[i];
+  (* Extract suffix including leading '.', e.g. ".def" or ".mod" *)
+  FOR i := dotPos TO len - 1 DO
+    suffix[i - dotPos] := out[i];
   END;
-  suffix[len - (pos + 4)] := NUL;
+  suffix[len - dotPos] := NUL;
 
-  (* Output filename: <library-filename><suffix>, e.g. IntegerStack.def *)
-  Assign(out, lib);
-  Append(out, suffix);
-
-  (* Parameter filename: <output-filename>.args, e.g. IntegerStack.def.args *)
+  (* Parameter filename: <library-filename>.args, e.g. IntegerStack.def.args *)
   Assign(param, out);
   Append(param, ".args");
+
+  (* Template filename: <template-name>.gen<suffix>, e.g. Stacks.gen.def *)
+  Assign(tmpl, tmplBase);
+  Append(tmpl, ".gen");
+  Append(tmpl, suffix);
 END BuildFilenames;
 
 (* --- Parameter File Parser --- *)
@@ -749,24 +751,25 @@ END ProcessTemplate;
 
 PROCEDURE ParseArgs;
 VAR
-  argc : CARDINAL;
-  argv : ArgTable;
+  argc     : CARDINAL;
+  argv     : ArgTable;
+  tmplBase : ARRAY [0..MaxNameLen-1] OF CHAR;
 BEGIN
   GetArgs(argc, argv);
   IF argc # 3 THEN
-    WriteString("Usage: m2te library-filename template-filename");
+    WriteString("Usage: m2te library-filename template-name");
     WriteLn;
     HALT;
   END;
 
-  Assign(libName, argv^[1]^);
-  Assign(tmplName, argv^[2]^);
+  Assign(outName, argv^[1]^);
+  Assign(tmplBase, argv^[2]^);
 
-  IF libName[0] = NUL THEN
-    Abort("missing library filename");
+  IF (outName[0] = NUL) OR (tmplBase[0] = NUL) THEN
+    Abort("missing library filename or template name");
   END;
 
-  BuildFilenames(libName, tmplName, paramName, outName);
+  BuildFilenames(outName, tmplBase, paramName, tmplName);
 END ParseArgs;
 
 BEGIN
