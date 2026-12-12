@@ -46,10 +46,10 @@ All Modula-2 code suggestions and edits must strictly follow these rules (derive
 
 #### Language Dialect & Type Transfers
 - **Removed Syntax (Never Use):**
-  - Synonyms `~`, `&`, and `<>` — always use `NOT`, `AND`, and `#`.
-  - Octal literals (`...B`, `...C`) — use decimal or `0x...` / `...H` hexadecimal literals.
-  - `TRUNC` and `FLOAT` — deprecated; use `VAL(TargetType, expr)` for all safe conversions across built-in types.
-  - PIM-style cast syntax `TargetType(expr)` — use `SYSTEM.CAST(TargetType, expr)` for unsafe type transfers.
+  - Synonyms `~`, `&`, and `<>` have been removed — always use `NOT`, `AND`, and `#`.
+  - Octals have been removed — use decimal/hexadecimal literals and `CHR()`.
+  - `TRUNC` and `FLOAT` deprecated — use `VAL(TargetType, expr)`.
+  - PIM-style cast syntax `TargetType(expr)` — use `SYSTEM.CAST(TargetType, expr)`.
 - **Bitwise & Shift Intrinsics (in `SYSTEM`):** `BWAND`, `BWOR`, `BWNOT`, `SHL`, `SHR`, `ASHR`.
 - **Fixed-Width Type Mapping:**
   - `SHORTCARD` -> `CARDINAL16`
@@ -61,7 +61,7 @@ All Modula-2 code suggestions and edits must strictly follow these rules (derive
 
 ### 5. Architectural Constraints (Lowering & Constant Folding)
 - **BEG AST-to-IR Lowering & Relaxed Typing:** MOCKA performs AST-to-IR lowering inside BEG's BURS rules alongside C-like "relaxed" type promotion, which can select unexpected intermediate rules/modes during lowering.
-- **Constant Folding (`SuValues`):** `SuValues` represents compile-time values using a tagged variant record (`Value`) and `"ambiguous types"` (`RangeSIorLI`, `RangeSIorSCorLIorLC`, `RangeSCorLIorLC`, `RangeLIorLC`, `RangeSRorLR`) backed by `CARD64T` and `INT64T`. Replacing `SuValues` with a 128-bit accumulator is out of scope for this transitional bootstrap compiler—work within the existing variant-record design.
+- **Constant Folding (`SuValues`):** `SuValues` represents compile-time values using a tagged variant record (`Value`) and `"ambiguous types"` (`RangeSIorLI`, `RangeSIorSCorLIorLC`, `RangeSCorLIorLC`, `RangeLIorLC`, `RangeSRorLR`). Composite types `CARD64T` and `INT64T`have been added for 64-bit integer support in the 32-bit compiler. Replacing `SuValues` with a 128-bit accumulator would be desirable but is out of scope for this transitional bootstrap compiler, so we work within the existing variant-record design.
 
 ### 6. Current Debugging State (`ver2612` on `ubuntu64`)
 - **Completed Fixes:**
