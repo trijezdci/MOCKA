@@ -6,7 +6,7 @@
 - **Objective:** Port the 32-bit GMD MOCKA Modula-2 compiler (`x86(PIM)`, `ver2610`) to a feature-parity 64-bit transitional compiler (`amd64(PIM)`, `ver2612`) targeting x86-64 (ELF and Mach-O).
 - **Purpose:** Serve as the transitional bootstrap toolchain for the next-generation 64-bit Modula-2 R10 compiler rewrite (`MOCKA64`), rather than a long-term maintained product.
 - **Completed Stages:**
-  1. **Preparation (Completed):** Authored clean BEG code generator descriptions (`amd64-sysv.cgd`) for the future Modula-2 R10 rewrite, learning BEG internals in the process.
+  1. **Preparation (Completed):** Authored clean BEG code generator description (`amd64-sysv.cgd`) for the future Modula-2 R10 rewrite, learning BEG internals in the process.
   2. **32-bit Foundation (Completed — `x86(PIM)`, `ver2610`):** Implemented composite 64-bit integer/cardinal arithmetic libraries (`INT64`, `CARD64`) and integrated them into the 32-bit compiler alongside dialect cleanups and minor extensions.
   3. **32-bit Hosted Cross-Compiler (Completed — `ver2612`):** Merged AMD64 assembly emit sequences into `i386.cgd` (retaining the MOBIL middle layer) to create `amd64-mobil.cgd`, generated the backend, and debugged the 32-bit-hosted cross-compiler.
 - **Current Stage (In Progress):**
