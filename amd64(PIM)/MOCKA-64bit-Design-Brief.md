@@ -67,6 +67,7 @@ All Modula-2 code suggestions and edits must strictly follow these rules (derive
 - **Completed Fixes:**
   - Configured `Ubuntu64 VM (SSH)` and `Ubuntu64 VM (TTY)` profiles and mounted `/mnt/mocka32` and `/mnt/mactmp` on `ubuntu64`.
   - Patched `GetArgs` and `GetEnv` in `/mnt/mocka32/ver2612/lib/M2RTS.s` to use System V AMD64 ABI registers (`%rdi`, `%rsi`) instead of stack offsets `8(%rsp)` and `16(%rsp)`.
+  - Countless patches to fix type errors caused by unexpected type promotion outcomes through BURS rule selection, exacerbated by the weird overlay scheme for constant folding.
 - **Active Issue Identified (`Emit.mod` Sign-Extension Bug):**
   - `mocka2612-amd64 -version` segfaults in `MockaArgs_GetArg` (`rdx = 0x8000ffffe0f8`).
   - **Root Cause:** In `Emit.mod` (Rule 16, `RegOrCMemOrIm -> reg`), loading a `SignedLong` (`32-bit`) value (such as `-264` for a `DISPLAY_` frame offset) emits `movl $-264, %eax`, which **zero-extends** bits 32..63 (`0x00000000fffffef8`) instead of sign-extending (`0xfffffffffffffef8`), corrupting 64-bit pointer additions (`addq DISPLAY_(%rip), %rax`).
