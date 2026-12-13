@@ -14,10 +14,19 @@
 
 * GNU General Public License Version 2 (GPL2)
 
+## Latest 32-bit Version
+
+### Version 2610
+
+* repository: [ver2610](./ver2610)
+* change log: [CHANGES.md](./ver2610/CHANGES.md)
+
 ## Language
 
 ### Base Dialect
 * 3rd edition of Wirth's Programming in Modula-2 (aka PIM3)
+
+## Extensions
 
 ### GMD Extensions
 * `%` pragmas
@@ -26,16 +35,7 @@
 * Types `BYTE`, `SHORTCARD`, `SHORTINT` and `LONGCARD`
 * `FOREIGN DEFINITION MODULE` syntax for interfacing to C
 
-## Latest 32-bit Version
-
-### Version 2610
-
-* repository: [ver2610](./ver2610)
-* change log: [CHANGES.md](./ver2610/CHANGES.md)
-
 ## What is New?
-
-This release marks a major update in preparation for the transition to 64-bit:
 
 ### Fixed Width Whole Number Types
 
@@ -56,7 +56,7 @@ where
 ### Pervasive Procedures
 
 * safe type transfer function `VAL()` supports all built-in types
-* truncated whole number math `LOG2()`, `POW2()`, `LOG10`, `POW10()`
+* truncated whole number math `LOG2()`, `POW2()`, `LOG10()`, `POW10()`
 
 ### Built-in Procedures in Module SYSTEM
 
@@ -93,7 +93,10 @@ IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 
 ### Utilities
 
-* a conversion utility is provided to convert source files containing removed syntax
+* Modula-2 Template Engine (m2te)
+* SyntaxViz, creats syntax diagrams from EBNF
+* Formatter, a source code formatting utility
+* a conversion utility to convert source files containing removed syntax
 
 
 \[END OF FILE\]

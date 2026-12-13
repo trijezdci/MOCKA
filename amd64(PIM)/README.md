@@ -24,31 +24,99 @@ For a feature overview refer to the [32-bit compiler's README page](../x86(PIM)/
 
 * GNU General Public License Version 2 (GPL2)
 
-## What work has been done
+## Latest Version
 
-### 64-bit conversion
-* pointer types changed to 64-bit
-* type `LONGCARD` reassigned to `CARDINAL64`
-* type `LONGINT` reassigned to `INTEGER64`
-* Mach-O support and -mach option added
-* new AMD64 code generator description written
-* i386 backend replaced with AMD64 backend
-* runtime support libraries rewritten for AMD64
-* backend integration
-* 32-bit cross-compiler
-* self-hosting 64-bit compiler
-* testing build-scripts and compiler
+### Version 2612
 
-## What work is being done now
-* updating documentation
+* repository: [ver2612](./ver2612)
+* change log: [CHANGES.md](./ver2612/CHANGES.md)
+
+
+## Language
+
+### Base Dialect
+* 3rd edition of Wirth's Programming in Modula-2 (aka PIM3)
+
+### GMD Extensions
+* `%` pragmas
+* Conditional compilation
+* Lowline `_` in identifiers
+* Types `BYTE`, `SHORTCARD`, `SHORTINT` and `LONGCARD`
+* `FOREIGN DEFINITION MODULE` syntax for interfacing to C
+
+### Fixed Width Whole Number Types
+
+* `CARDINAL16`, `CARDINAL32`, `CARDINAL64`
+* `INTEGER16`, `INTEGER32`, `INTEGER64`
+
+where
+
+* `SHORTCARD` -> `CARDINAL16` and `SHORTINT` -> `INTEGER16`
+* `CARDINAL` -> `CARDINAL32 and `INTEGER` -> `INTEGER32`
+* `LONGCARD` -> `CARDINAL64 and `LONGINT` -> `INTEGER64`
+
+### Number Literals
+
+* support for octal literals has been removed
+* support for `0x` prefixed radix-16 literals has been added
+
+
+### Pervasive Procedures
+
+* safe type transfer function `VAL()` supports all built-in types
+* truncated whole number math `LOG2()`, `POW2()`, `LOG10()`, `POW10()`
+
+### Built-in Procedures in Module SYSTEM
+
+* unsafe type transfer function `SYSTEM.CAST()`
+* bitwise operations `SYSTEM.BWAND()`, `SYSTEM.BWOR()`, `SYSTEM.BWNOT()`
+* bitshift operations  `SYSTEM.SHL()`, `SYSTEM.SHR()`, `SYSTEM.ASHR()`
+
+### Operators
+
+* synonyms `~`, `&` and `<>` have been removed
+* type conversion operator `::` has been added
+
+### Private Modules
+
+* syntax in support of private modules has been added
+
+```modula2
+DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
+(* This module can only be imported by the modules in the client list *)
+```
+
+### Re-Export
+
+* syntax in support of re-export on import has been added
+
+```modula2
+DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
+(* This module can only be imported by the modules in the client list *)
+```
+
+### Re-Export
+
+* syntax in support of re-export on import has been added
+
+```modula2
+IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
+```
+
+### Utilities
+
+* Modula-2 Template Engine (m2te)
+* SyntaxViz, creats syntax diagrams from EBNF
+* Formatter, a source code formatting utility
+* a conversion utility to convert source files containing removed syntax
 
 ## What work remains to be done
 * add DWARF debugging support for MacOS
-* add pervasive functions `LENGTH`, `INT` and `FRAC`
+* add pervasive functions `LENGTH()`, `INT()` and `FRAC()`
 * permit standalone definition modules without implementation
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
 
-**Status:** December 13th, 2026
+**Status:** December 14th, 2026
 
 \[END OF FILE\]
 
