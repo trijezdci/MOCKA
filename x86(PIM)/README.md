@@ -86,16 +86,16 @@ DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
 IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 ```
 
-### Maintenance
+## Maintenance
 
 * many inconsistencies and bugs have been fixed
 * for details see the change log at [CHANGES.md](./ver2610/CHANGES.md)
 
-### Utilities
+## Utilities
 
 * Modula-2 Template Engine (m2te)
-* SyntaxViz, creats syntax diagrams from EBNF
 * Formatter, a source code formatting utility
+* SyntaxViz, creates syntax diagrams from EBNF
 * a conversion utility to convert source files containing removed syntax
 
 
