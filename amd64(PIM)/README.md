@@ -94,14 +94,6 @@ DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
 (* This module can only be imported by the modules in the client list *)
 ```
 
-### Re-Export
-
-* syntax in support of re-export on import has been added
-
-```modula-2
-IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
-```
-
 ### Utilities
 
 * Modula-2 Template Engine (m2te)

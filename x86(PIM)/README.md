@@ -73,7 +73,7 @@ where
 
 * syntax in support of private modules has been added
 
-```modula2
+```modula-2
 DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
 (* This module can only be imported by the modules in the client list *)
 ```
@@ -82,7 +82,7 @@ DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
 
 * syntax in support of re-export on import has been added
 
-```modula2
+```modula-2
 IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 ```
 
