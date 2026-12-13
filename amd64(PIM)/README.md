@@ -8,10 +8,21 @@ The transitional 64-bit compiler will be used for the development and bootstrapp
 ## Features
 The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 
+For an overview refer to the [32-bit compiler's README page](../x86(PIM)/ver2610/README.md)
+
 ## Target Architecture
 * AMD x86-64
-* supports ELF and Mach-O conventions
+* supports [ELF](https://en.wikipedia.org/wiki/Executable_and_Linkable_Format) and [Mach-O](https://en.wikipedia.org/wiki/Mach-O) binary formats
 * generates [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
+
+## Operating System Support
+* BSD
+* Linux
+* MacOS
+
+## License
+
+* GNU General Public License Version 2 (GPL2)
 
 ## What work has been done
 
@@ -23,18 +34,20 @@ The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 * new AMD64 code generator description written
 * i386 backend replaced with AMD64 backend
 * runtime support libraries rewritten for AMD64
-* cross compiler to 64-bit compiled and built
+* backend integration
+* 32-bit cross-compiler
+* self-hosting 64-bit compiler
+* testing build-scripts and compiler
 
 ## What work is being done now
-* setting up 64-bit environment for bootstrapping and testing
+* updating documentation
 
 ## What work remains to be done
-* bootstrap self-hosting compiler on 64-bit
-* testing the self-hosting compiler
+* add DWARF debugging support for MacOS
+* add pervasive functions `LENGTH`, `INT` and `FRAC`
+* permit standalone definition modules without implementation
 
-**Note:** the 64-bit repository has not been populated yet
-
-**Status:** December 8th, 2026
+**Status:** December 13th, 2026
 
 \[END OF FILE\]
 

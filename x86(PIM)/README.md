@@ -25,7 +25,7 @@
 * Types `BYTE`, `SHORTCARD`, `SHORTINT` and `LONGCARD`
 * `FOREIGN DEFINITION MODULE` syntax for interfacing to C
 
-## Latest Version
+## Latest 32-bit Version
 
 ### Version 2610
 
