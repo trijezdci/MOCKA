@@ -4,6 +4,7 @@
 
 ## Target Architecture
 * Intel x86 32-bit
+* supports [ELF](https://en.wikipedia.org/wiki/Executable_and_Linkable_Format) binary format
 * generates [AT&T syntax](https://en.wikipedia.org/wiki/X86_assembly_language#Syntax) assembly output
 
 ## Operating System Support

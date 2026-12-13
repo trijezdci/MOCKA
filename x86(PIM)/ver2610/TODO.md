@@ -5,16 +5,7 @@
 * fix bug, where const/type only `.def` modules require empty `.mod`
 * fix bug, where `BYTE`/`WORD` constants cannot be cast to `BOOLEAN` nor `CHAR`
 
-### New Features ###
-* add pervasive functions `LENGTH`, `INT` and `FRAC`
-
 ### Syntax Changes ###
 * change `SIZE` to `SYSTEM.SIZE` and `SYSTEM.TSIZE` to `TSIZE`
-
-### 64-bit Compiler &mdash; amd64(PIM) ###
-* rewrite `M2RTS.s` for AMD64
-* write BEG code generator specification for AMD64
-* generate AMD64 backend, integrate and bootstrap
-* add Mach-O option for MacOS target
 
 +++
