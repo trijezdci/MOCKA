@@ -1,0 +1,172 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * SyntaxViz Version 1.0                                                    *
+ *                                                                          *
+ * Tk Toolkit Application for EBNF Grammar Visualisation                    *
+ *                                                                          *
+ * Copyright (C) 2026 by Benjamin Kowarsch <trijezdci@github>               *
+ *                                                                          *
+ * License                                                                  *
+ *   GNU General Public License Version 2 (GPL2)                            *
+ *                                                                          *
+ * Credit                                                                   *
+ *   Renderer based on the SQLite bubble diagram generator tcl/tk script    *
+ *                                                                          *
+ * Output                                                                   *
+ *   draws diagrams on Tk canvas                                            *
+ *   writes postscript (.ps) file of the same name as the input file (.gll) *
+ *                                                                          *
+ * Usage                                                                    *
+ *   $ SyntaxViz grammar-file.gll [production-name]                         *
+ * ------------------------------------------------------------------------ *)
+
+DEFINITION MODULE M2Tk;
+
+(* Modula-2 Tk Toolkit Shim Library *)
+
+FROM TclTk IMPORT TclInterp, TclCmdProc;
+
+TYPE
+  Anchor =
+    ( anCenter,
+      anNorth, anNorthEast, anEast, anSouthEast,
+      anSouth, anSouthWest, anWest, anNorthWest );
+
+  ArrowStyle =
+    ( arNone, arFirst, arLast, arBoth );
+
+  ArcStyle =
+    ( arcPieSlice, arcChord, arcArc );
+
+(* --- Lifecycle & Event Loop --- *)
+
+PROCEDURE Init () : TclInterp;
+
+PROCEDURE MainLoop;
+
+PROCEDURE UpdateIdleTasks ( interp : TclInterp );
+
+PROCEDURE Eval ( interp : TclInterp; script : ARRAY OF CHAR ) : BOOLEAN;
+
+(* --- Top-Level Window & Basic Widgets --- *)
+
+PROCEDURE SetTitle ( interp : TclInterp; title : ARRAY OF CHAR );
+
+PROCEDURE Withdraw ( interp : TclInterp; winPath : ARRAY OF CHAR );
+
+PROCEDURE TopLevel ( interp : TclInterp; winPath : ARRAY OF CHAR );
+
+PROCEDURE Button
+  ( interp  : TclInterp;
+    path    : ARRAY OF CHAR;
+    text    : ARRAY OF CHAR;
+    onClick : TclCmdProc );
+
+PROCEDURE Label
+  ( interp : TclInterp;
+    path   : ARRAY OF CHAR;
+    text   : ARRAY OF CHAR );
+
+PROCEDURE SetLabelText
+  ( interp : TclInterp;
+    path   : ARRAY OF CHAR;
+    text   : ARRAY OF CHAR );
+
+PROCEDURE Pack
+  ( interp : TclInterp;
+    path   : ARRAY OF CHAR;
+    opts   : ARRAY OF CHAR );
+
+(* --- Font Metrics (Essential for Bubble Sizing) --- *)
+
+PROCEDURE TextWidth
+  ( interp : TclInterp;
+    font   : ARRAY OF CHAR;
+    text   : ARRAY OF CHAR ) : INTEGER;
+
+PROCEDURE FontLineSpace
+  ( interp : TclInterp;
+    font   : ARRAY OF CHAR ) : INTEGER;
+
+(* --- Canvas Creation & Management --- *)
+
+PROCEDURE Canvas
+  ( interp : TclInterp;
+    path   : ARRAY OF CHAR;
+    width  : INTEGER;
+    height : INTEGER;
+    bg     : ARRAY OF CHAR );
+
+PROCEDURE ClearCanvas ( interp : TclInterp; canvasPath : ARRAY OF CHAR );
+
+PROCEDURE ConfigureScrollRegion
+  ( interp         : TclInterp;
+    canvasPath     : ARRAY OF CHAR;
+    x1, y1, x2, y2 : INTEGER );
+
+(* --- Canvas Drawing Primitives --- *)
+
+PROCEDURE DrawLine
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    x1, y1     : INTEGER;
+    x2, y2     : INTEGER;
+    width      : INTEGER;
+    fill       : ARRAY OF CHAR;
+    arrow      : ArrowStyle );
+
+PROCEDURE DrawArc
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    x1, y1     : INTEGER;
+    x2, y2     : INTEGER;
+    startDeg   : INTEGER;
+    extentDeg  : INTEGER;
+    width      : INTEGER;
+    outline    : ARRAY OF CHAR;
+    style      : ArcStyle );
+
+PROCEDURE DrawRect
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    x1, y1     : INTEGER;
+    x2, y2     : INTEGER;
+    width      : INTEGER;
+    fill       : ARRAY OF CHAR;
+    outline    : ARRAY OF CHAR );
+
+PROCEDURE DrawOval
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    x1, y1     : INTEGER;
+    x2, y2     : INTEGER;
+    width      : INTEGER;
+    fill       : ARRAY OF CHAR;
+    outline    : ARRAY OF CHAR );
+
+PROCEDURE DrawText
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    x, y       : INTEGER;
+    text       : ARRAY OF CHAR;
+    font       : ARRAY OF CHAR;
+    fill       : ARRAY OF CHAR;
+    anchor     : Anchor );
+
+(* --- Canvas Bounding Box & PostScript Export --- *)
+
+PROCEDURE CanvasBBoxAll
+  ( interp             : TclInterp;
+    canvasPath         : ARRAY OF CHAR;
+    VAR x1, y1, x2, y2 : INTEGER );
+
+PROCEDURE SavePostScript
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    fileName   : ARRAY OF CHAR;
+    x, y       : INTEGER;
+    width      : INTEGER;
+    height     : INTEGER ) : BOOLEAN;
+
+END M2Tk.

@@ -1,0 +1,117 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * SyntaxViz Version 1.0                                                    *
+ *                                                                          *
+ * Tk Toolkit Application for EBNF Grammar Visualisation                    *
+ *                                                                          *
+ * Copyright (C) 2026 by Benjamin Kowarsch <trijezdci@github>               *
+ *                                                                          *
+ * License                                                                  *
+ *   GNU General Public License Version 2 (GPL2)                            *
+ *                                                                          *
+ * Credit                                                                   *
+ *   Renderer based on the SQLite bubble diagram generator tcl/tk script    *
+ *                                                                          *
+ * Output                                                                   *
+ *   draws diagrams on Tk canvas                                            *
+ *   writes postscript (.ps) file of the same name as the input file (.gll) *
+ *                                                                          *
+ * Usage                                                                    *
+ *   $ SyntaxViz grammar-file.gll [production-name]                         *
+ * ------------------------------------------------------------------------ *)
+
+DEFINITION MODULE EbnfAst;
+
+TYPE
+  Node; (* opaque AST node *)
+
+  NodeKind =
+    ( nkGrammar,     (* root node holding a list of production rules *)
+      nkProduction,  (* named rule: regular, fragment (.name), or alias *)
+      nkLine,        (* horizontal sequence of child nodes *)
+      nkStack,       (* wrapped multi-row sequence (A4/Letter wrap) *)
+      nkOr,          (* vertical stack of alternatives *)
+      nkHorizOr,     (* horizontal matrix of alternatives: a | b | c *)
+      nkOpt,         (* optional, bypass on main track *)
+      nkOptX,        (* optional, item on main track *)
+      nkLoop,        (* forward body + backward return path *)
+      nkRange,       (* character/token range: low .. high *)
+      nkSymbol,      (* terminal, non-terminal, reserved word, or token *)
+      nkByPass );    (* empty / bypass path *)
+
+  SymbolKind =
+    ( skResWord,     (* reserved word: ALL CAPS, e.g. MODULE *)
+      skResIdent,    (* reserved identifier / Schroedinger token, e.g. /CAPACITY *)
+      skTerminal,    (* lexical terminal class, e.g. StdIdent *)
+      skNonTerminal, (* non-terminal reference, e.g. expression *)
+      skCharToken,   (* single character or range, e.g. 'a' or '0'..'9' *)
+      skOpToken );   (* multi-char symbol or punctuation, e.g. ':=' or ';' *)
+
+  RuleFlags =
+    SET OF
+      ( rfFragment,  (* dot-prefixed helper rule, e.g. .OperL1 *)
+        rfAlias,     (* alias rule, e.g. alias moduleIdent = StdIdent *)
+        rfHoriz );   (* pragma override to force horizontal alternatives *)
+
+(* --- Grammar & Production Constructors --- *)
+
+PROCEDURE NewGrammar ( name : ARRAY OF CHAR ) : Node;
+
+PROCEDURE AddProduction
+  ( grammar  : Node;
+    ruleName : ARRAY OF CHAR;
+    flags    : RuleFlags;
+    body     : Node ) : Node;
+
+(* --- Combinator Constructors --- *)
+
+PROCEDURE NewLine () : Node;
+
+PROCEDURE NewStack () : Node;
+
+PROCEDURE NewOr ( horizontal : BOOLEAN ) : Node;
+
+PROCEDURE AppendChild ( parent, child : Node );
+
+PROCEDURE NewOpt ( body : Node; onMainTrack : BOOLEAN ) : Node;
+
+PROCEDURE NewLoop ( forward, backward : Node ) : Node;
+
+PROCEDURE NewRange ( low, high : ARRAY OF CHAR ) : Node;
+
+PROCEDURE NewSymbol
+  ( kind : SymbolKind;
+    text : ARRAY OF CHAR ) : Node;
+
+PROCEDURE NewBypass () : Node;
+
+(* --- Query & Traversal (Used by Railroad & Optimizers) --- *)
+
+PROCEDURE KindOf ( n : Node ) : NodeKind;
+
+PROCEDURE GetName ( n : Node; VAR name : ARRAY OF CHAR );
+
+PROCEDURE GetSymbolKind ( n : Node ) : SymbolKind;
+
+PROCEDURE GetFlags ( n : Node ) : RuleFlags;
+
+PROCEDURE SetFlags ( n : Node; flags : RuleFlags );
+
+PROCEDURE ChildCount ( n : Node ) : CARDINAL;
+
+PROCEDURE ChildAt ( n : Node; index : CARDINAL ) : Node;
+
+PROCEDURE FirstChild ( n : Node ) : Node;  (* forward path for nkLoop, body for nkOpt *)
+
+PROCEDURE SecondChild ( n : Node ) : Node; (* backward path for nkLoop *)
+
+PROCEDURE FindProduction
+  ( grammar  : Node;
+    ruleName : ARRAY OF CHAR ) : Node;
+
+(* --- Memory Management --- *)
+
+PROCEDURE Dispose ( VAR n : Node );
+
+END EbnfAst.

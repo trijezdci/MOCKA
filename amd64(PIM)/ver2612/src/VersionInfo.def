@@ -1,0 +1,11 @@
+DEFINITION MODULE VersionInfo;
+
+(* MOCKA Version Info 64-bit (amd64) *)
+
+CONST
+  ShortName = "Mocka64";
+  LongName = "MOCKA 64-bit Modula-2 Compiler System";
+  TargetArch = "amd64";
+  Version = "2612";
+
+END VersionInfo.

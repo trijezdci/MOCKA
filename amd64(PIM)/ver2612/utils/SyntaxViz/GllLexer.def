@@ -1,0 +1,101 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * SyntaxViz Version 1.0                                                    *
+ *                                                                          *
+ * Tk Toolkit Application for EBNF Grammar Visualisation                    *
+ *                                                                          *
+ * Copyright (C) 2026 by Benjamin Kowarsch <trijezdci@github>               *
+ *                                                                          *
+ * License                                                                  *
+ *   GNU General Public License Version 2 (GPL2)                            *
+ *                                                                          *
+ * Credit                                                                   *
+ *   Renderer based on the SQLite bubble diagram generator tcl/tk script    *
+ *                                                                          *
+ * Output                                                                   *
+ *   draws diagrams on Tk canvas                                            *
+ *   writes postscript (.ps) file of the same name as the input file (.gll) *
+ *                                                                          *
+ * Usage                                                                    *
+ *   $ SyntaxViz grammar-file.gll [production-name]                         *
+ * ------------------------------------------------------------------------ *)
+
+DEFINITION MODULE GllLexer;
+
+(* Lexer for GLL EBNF Grammars *)
+
+TYPE
+  Lexer; (* opaque lexer state *)
+
+  Status =
+    ( stSuccess,
+      stFileNotFound,
+      stReadError,
+      stEmptyInput,
+      stOutOfMemory );
+
+  Context =
+    ( ConsumedSym,
+      LookaheadSym );
+
+  Token =
+    ( tkEof,
+      tkError,
+
+      (* GLL keywords *)
+      tkKwGrammar,     (* grammar *)
+      tkKwReserved,    (* reserved *)
+      tkKwAlias,       (* alias *)
+
+      (* identifiers & literals *)
+      tkIdent,         (* StdIdent, expression, etc. *)
+      tkFragIdent,     (* .fragmentName *)
+      tkString,        (* '...' or "..." with quotes stripped *)
+      tkCharCode,      (* 0u20, 0x1F, etc. *)
+
+      (* operators & punctuation *)
+      tkAssign,        (* := *)
+      tkEqual,         (* = *)
+      tkBar,           (* | *)
+      tkDotDot,        (* .. *)
+      tkComma,         (* , *)
+      tkSemicolon,     (* ; *)
+      tkLParen,        (* ( *)
+      tkRParen,        (* ) *)
+      tkOpt,           (* ? *)
+      tkStar,          (* * *)
+      tkPlus,          (* + *)
+
+      (* layout pragmas parsed from /* ... */ comments *)
+      tkPragmaWrap,    (* /* wrap */ *)
+      tkPragmaHoriz,   (* /* horiz */ *)
+      tkPragmaVert );  (* /* vert */ *)
+
+PROCEDURE OpenFile
+  ( fileName   : ARRAY OF CHAR;
+    VAR lexer  : Lexer;
+    VAR status : Status ) : BOOLEAN;
+
+PROCEDURE OpenString
+  ( source     : ARRAY OF CHAR;
+    VAR lexer  : Lexer;
+    VAR status : Status ) : BOOLEAN;
+
+PROCEDURE lookaheadSym ( lexer : Lexer ) : Token;
+
+PROCEDURE consumeSym ( lexer : Lexer ) : Token;
+
+PROCEDURE GetLexeme
+  ( lexer      : Lexer;
+    ctx        : Context;
+    VAR lexeme : ARRAY OF CHAR );
+
+PROCEDURE GetPos
+  ( lexer         : Lexer;
+    ctx           : Context;
+    VAR line, col : CARDINAL );
+
+PROCEDURE Close ( VAR lexer : Lexer );
+
+END GllLexer.

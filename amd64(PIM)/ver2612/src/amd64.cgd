@@ -1,0 +1,4261 @@
+(* ------------------------------------------------------------------------ *
+ * MOCKA Modula-2 Compiler System, Version 2612 (AMD64 / System V ABI)      *
+ *                                                                          *
+ * Copyright (C) 1988-2000 by                                               *
+ *  GMD Gesellschaft fuer Mathematik und Datenverarbeitung,                 *
+ *  Ehemalige GMD Forschungsstelle an der Uni Karlsruhe;                    *
+ *  [EN] German National Research Center for Computer Science,              *
+ *  Former GMD Research Lab at the University of Karlsruhe.                 *
+ *                                                                          *
+ * Copyright (C) 2001-2018 by                                               *
+ *  Fraunhofer-Gesellschaft zur Foerderung der angewandten Forschung;       *
+ *  [EN] Fraunhofer Society for the Advancement of Applied Research.        *
+ *                                                                          *
+ * Copyright (C) 2026 by Benjamin Kowarsch                                  *
+ * ------------------------------------------------------------------------ *)
+
+%test
+%noIRConsCheck
+%noonthefly
+%LongCost
+
+
+CODE_GENERATOR_DESCRIPTION CgMobil;
+
+(* MOBIL -> AMD64 System V ABI *)
+
+
+INTERMEDIATE_REPRESENTATION
+(*************************)
+
+NONTERMINALS
+  Address, Data, FloatExp, Arglist;
+
+OPERATORS
+
+(* -------------------------------------------------------------------------
+   C O N S T A N T S
+   ------------------------------------------------------------------------- *)
+
+  ShortCardConstant	( c	: SHORTCARD) -> Data;
+  LongCardConstant	( c	: LONGCARD ) -> Data;
+  Card64Constant ( low	: LONGCARD; high : LONGCARD ) -> Data;
+  ShortIntConstant ( c	: SHORTINT ) -> Data;
+  LongIntConstant	( c	: LONGINT  ) -> Data;
+  Int64Constant ( low	: LONGCARD; high : LONGINT ) -> Data;
+  RealConstant ( c : REAL ) -> Data;
+  LongRealConstant ( c : LONGREAL ) -> Data;
+  CharConstant ( c	: CHAR ) -> Data;
+  BoolConstant ( val	: BOOLEAN ) -> Data;
+  SetConstant ( c	: BITSET ) -> Data;
+  NilConstant -> Data;
+  ProcedureConstant	( index : CgBase.ProcIndex ) -> Data;
+  StringAddr ( index	: CgBase.StringIndex ) -> Address;
+
+(* -------------------------------------------------------------------------
+   A D D R E S S   C O M P U T A T I O N S
+   ------------------------------------------------------------------------- *)
+
+  LocalVariable (offset : LONGINT ) -> Address;
+  GlobalVariable ( offset : LONGINT ) Address -> Address;
+  StaticVariable ( module : CgBase.ModuleIndex; offset : LONGINT ) -> Address;
+  LocalValueParam ( offset : LONGINT ) -> Address;
+  LocalVarParam ( offset : LONGINT ) -> Address;
+  LocalOpenArrayValueParam ( offset : LONGINT ) -> Address;
+  GlobalValueParam (offset : LONGINT ) Address -> Address;
+  GlobalVarParam ( offset : LONGINT ) Address -> Address;
+  GlobalOpenArrayValueParam ( offset : LONGINT ) Address -> Address;
+  UsePointer Data -> Address;
+  FrameBase ( proc : CgBase.ProcIndex; level : SHORTCARD ) -> Address;
+  ParamBase ( proc : CgBase.ProcIndex; level : SHORTCARD ) -> Address;
+  AddOffset (offset : LONGINT ) Address -> Address;
+  Subscript
+    ( IndexMode : CgBase.Mode;
+      LwbMode   : CgBase.Mode;
+      UpbMode   : CgBase.Mode;
+      ElemSize  : LONGCARD) Address * Data * Address * Address	-> Address;
+  AddAddr Address * Data -> Address;
+  SelectField ( offset : LONGINT ) Address -> Address;
+
+(* -------------------------------------------------------------------------
+   T E M P O R A R I E S
+   ------------------------------------------------------------------------- *)
+
+  AssignDataTempo	( mode : CgBase.Mode; tempo : CgBase.DataTempo )	Data -> ;
+  AssignAddressTempo ( tempo : CgBase.AddressTempo )	Address	-> ;
+  UseDataTempo ( mode : CgBase.Mode; tempo : CgBase.DataTempo ) -> Data;
+  UseAddressTempo	( tempo : CgBase.AddressTempo ) -> Address;
+
+(* -------------------------------------------------------------------------
+   M E M O R Y   A C C E S S
+   ------------------------------------------------------------------------- *)
+
+  Content	(mode : CgBase.Mode)		Address		-> Data;
+
+(* -------------------------------------------------------------------------
+   A S S I G N M E N T S
+   ------------------------------------------------------------------------- *)
+
+  Assign ( mode : CgBase.Mode ) Address * Data ->;
+  AssignLong ( size : LONGINT ) Address * Address ->;
+  Inc1 ( mode : CgBase.Mode ) Address;
+  Inc2 ( mode : CgBase.Mode ) Address * Data;
+  Dec1 ( mode : CgBase.Mode ) Address;
+  Dec2 ( mode : CgBase.Mode ) Address * Data;
+  Incl ( mode : CgBase.Mode ) Address * Data;
+  Excl ( mode : CgBase.Mode ) Address * Data;
+  InclL Address * Data;
+  ExclL Address * Data;
+
+(* -------------------------------------------------------------------------
+   S K I P
+   ------------------------------------------------------------------------- *)
+
+  SkipAddress Address -> ;
+  SkipData Data -> ;
+
+(* -------------------------------------------------------------------------
+   W H O L E   N U M B E R   O P E R A T I O N S
+   ------------------------------------------------------------------------- *)
+
+  FixedNegate	( mode : CgBase.Mode ) Data -> Data;
+  FixedPlus	( mode : CgBase.Mode ) Data + Data	-> Data;
+  FixedMinus ( mode : CgBase.Mode ) Data * Data	-> Data;
+  FixedMult	( mode : CgBase.Mode ) Data + Data -> Data;
+  FixedDiv	( mode : CgBase.Mode ) Data * Data -> Data;
+  FixedMod	( mode : CgBase.Mode ) Data * Data -> Data;
+  FixedAbs	( mode : CgBase.Mode ) Data -> Data;
+
+(* -------------------------------------------------------------------------
+   F L O A T I N G   P O I N T   O P E R A T I O N S
+   ------------------------------------------------------------------------- *)
+
+  FloatNegate	( mode : CgBase.Mode) FloatExp -> FloatExp;
+  FloatPlus	( mode : CgBase.Mode) FloatExp + FloatExp -> FloatExp;
+  FloatMinus ( mode : CgBase.Mode) FloatExp * FloatExp -> FloatExp;
+  FloatMult	( mode : CgBase.Mode) FloatExp + FloatExp -> FloatExp;
+  FloatDiv ( mode : CgBase.Mode) FloatExp * FloatExp -> FloatExp;
+  FloatAbs ( mode : CgBase.Mode) FloatExp -> FloatExp;
+
+(* -------------------------------------------------------------------------
+   S E T   O P E R A T I O N S
+   ------------------------------------------------------------------------- *)
+
+  SetUnion Data + Data -> Data;
+  SetDifference Data * Data -> Data;
+  SetIntersection Data + Data -> Data;
+  SetSymDifference Data + Data -> Data;
+  SetPlusSingle	( mode : CgBase.Mode) Data * Data -> Data;
+  SetPlusSingleL Data * Data -> Data;
+  SetPlusRange
+    ( LwbMode : CgBase.Mode;
+      UpbMode : CgBase.Mode ) Data * Data * Data	-> Data;
+
+(* -------------------------------------------------------------------------
+   C O N V E R S I O N   O P E R A T I O N S
+   ------------------------------------------------------------------------- *)
+
+  Cap Data -> Data;
+  Float Data -> FloatExp;
+  FloatMode ( mode : CgBase.Mode ) Data -> FloatExp;
+  Trunc ( opmode : CgBase.Mode; resultmode : CgBase.Mode ) FloatExp -> Data;
+  Adr Address -> Data;
+  Coerce ( premode : CgBase.Mode; postmode : CgBase.Mode ) Data -> Data;
+
+(* -------------------------------------------------------------------------
+   C H E C K S
+   ------------------------------------------------------------------------- *)
+
+  Check
+    ( IndexMode : CgBase.Mode;
+      LwbMode   : CgBase.Mode;
+      UpbMode   : CgBase.Mode;
+      CheckLwb  : BOOLEAN;
+      CheckUpb  : BOOLEAN ) Data * Data * Data -> Data;
+  CheckL
+    ( IndexMode : CgBase.Mode;
+      LwbMode   : CgBase.Mode;
+      UpbMode   : CgBase.Mode;
+      CheckLwb  : BOOLEAN;
+      CheckUpb  : BOOLEAN ) Data * Data * Data -> Data;
+
+(* -------------------------------------------------------------------------
+   C O M P A R I S O N   O P E R A T I O N S
+   ------------------------------------------------------------------------- *)
+
+  FixedCompare
+    ( mode : CgBase.Mode; rel : CgBase.Relation )	Data * Data -> Data;
+  FloatCompare
+    ( mode : CgBase.Mode; rel : CgBase.Relation ) FloatExp * FloatExp -> Data;
+  SetCompare ( rel : CgBase.Relation ) Data * Data -> Data;
+  PointerCompare ( rel : CgBase.Relation ) Data * Data -> Data;
+  TestMembership
+    ( ElemMode : CgBase.Mode; cond : BOOLEAN ) Data * Data -> Data;
+  TestMembershipL
+    ( ElemMode : CgBase.Mode; cond : BOOLEAN ) Data * Data -> Data;
+  TestOdd	( mode : CgBase.Mode; cond : BOOLEAN ) Data -> Data;
+
+(* -------------------------------------------------------------------------
+   B R A N C H I N G   O P E R A T I O N S
+   ------------------------------------------------------------------------- *)
+
+  PlaceLabel ( lab : CgBase.Label ) -> ;
+  Goto ( tar : CgBase.Label ) -> ;
+  SwitchL
+    ( mode         : CgBase.Mode;
+      lwb          : LONGINT;
+      upb          : LONGINT;
+      CaseLabels   : CgBase.LabelList;
+      DefaultLabel : CgBase.Label ) Data;
+  TestAndBranch (cond : BOOLEAN; tar : CgBase.Label) Data -> ;
+  FixedCompareAndBranch
+    ( mode : CgBase.Mode;
+      rel  : CgBase.Relation;
+      tar  : CgBase.Label ) Data * Data	-> ;
+  FloatCompareAndBranch
+    ( mode : CgBase.Mode;
+      rel  : CgBase.Relation;
+      tar  : CgBase.Label ) Data * Data	-> ;
+  SetCompareAndBranch
+    ( rel : CgBase.Relation;
+      tar : CgBase.Label ) Data * Data -> ;
+  PointerCompareAndBranch
+    ( rel : CgBase.Relation;
+      tar : CgBase.Label ) Data * Data -> ;
+  TestMembershipAndBranch
+    ( ElemMode : CgBase.Mode;
+      cond     : BOOLEAN;
+      tar      : CgBase.Label ) Data * Data	-> ;
+  TestMembershipAndBranchL
+    ( ElemMode : CgBase.Mode;
+      cond     : BOOLEAN;
+      tar      : CgBase.Label) Data * Data	-> ;
+  TestOddAndBranch
+    ( mode : CgBase.Mode;
+      cond : BOOLEAN;
+      tar  : CgBase.Label ) Data -> ;
+
+(* -------------------------------------------------------------------------
+   P R O C E D U R E   C A L L S ,   O L D   I / F   ( v i a   M O B I L )
+   ------------------------------------------------------------------------- *)
+
+  PreCall ( ParamSize : LONGINT ) -> ;
+  PassValue ( mode : CgBase.Mode; offset : LONGINT ) Data -> ;
+  PassLongValue ( size : LONGINT; offset : LONGINT ) Address -> ;
+  PassOpenArrayValue ( offset : LONGINT ) Address -> ;
+  PassStringValue
+    ( SourceLength : LONGINT;
+      TargetLength : LONGINT;
+      offset	     : LONGINT ) Address -> ;
+  PassAddress ( offset : LONGINT ) Address -> ;
+  Call Data -> ;
+  SysCall ( sysproc : CgBase.SysProc ) -> ;
+  PostCall ( paramsize : LONGINT ) -> ;
+  FunctionResult ( mode : CgBase.Mode ) -> Data;
+
+(* -------------------------------------------------------------------------
+   P R O C E D U R E   C A L L S ,   N E W   I / F
+   ------------------------------------------------------------------------- *)
+
+  Nil -> Arglist;
+  SkipArglist Arglist -> ;
+  Pass ( mode : CgBase.Mode; offset : LONGINT ) Arglist * Data -> Arglist;
+  PassLong
+    ( size : LONGINT;
+      offset : LONGINT;
+      space : LONGINT ) Arglist * Data -> Arglist;
+  ProcedureCall ( paramsize : LONGINT ) Arglist * Data -> ;
+  FunctionCall
+    ( paramsize : LONGINT; mode : CgBase.Mode ) Arglist * Data -> Data;
+  RTSCall ( paramsize : LONGINT; sysproc : CgBase.SysProc) Arglist -> ;
+
+(* -------------------------------------------------------------------------
+   P R O C E D U R E   P R O L O G U E / E P I L O G U E,  P A R A M S
+   ------------------------------------------------------------------------- *)
+
+  BeginProcedure
+    ( index     : CgBase.ProcIndex;
+      level     : SHORTCARD;
+      FrameSize : LONGINT;
+      ParamSize : LONGINT );
+  CopyOpenArray
+    ( DataOffset : LONGINT;
+      HighOffset : LONGINT;
+      elemsize   : LONGINT );
+  Return ( ParamSize : LONGINT );
+  ReturnValueL ( mode : CgBase.Mode ) Data;
+  ReturnValue ( mode : CgBase.Mode; ParamSize : LONGINT ) Data;
+  EndProcedure;
+
+(* -------------------------------------------------------------------------
+   M O D U L E   &   M I S C
+   ------------------------------------------------------------------------- *)
+
+  EndModule;
+  Mark ( line : SHORTCARD; col : SHORTCARD );
+
+(* -------------------------------------------------------------------------
+   M O D U L E   &   M I S C
+   ------------------------------------------------------------------------- *)
+
+
+(* =========================================================================
+   R E G I S T E R   D E F I N I T I O N S
+   ========================================================================= *)
+
+REGISTERS
+
+  (* General Purpose Registers (64-bit) *)
+  rax, rbx, rcx, rdx, rsi, rdi,
+  r8, r9, r10, r11, r12, r13, r14, r15,
+
+  (* Stack and Base Pointer *)
+  rbp, rsp,
+
+  (* x87 Floating-Point Register Stack *)
+  st, st1;
+
+
+(* =========================================================================
+   N O N - T E R M I N A L   D E F I N I T I O N S
+   ========================================================================= *)
+
+NONTERMINALS
+
+  (* ----- Registers ----- *)
+
+  reg    REGISTERS	<rax..rsp>
+		COND_ATTRIBUTES ( mode : CgBase.Mode);
+  freg		REGISTERS	<st>;
+  fstack	REGISTERS	<st1>;
+
+  (* ----- Constants ----- *)
+
+  Constant	COND_ATTRIBUTES ( val : LONGINT; mode : CgBase.Mode );
+  FloatConstant	COND_ATTRIBUTES ( val : LONGREAL; mode : CgBase.Mode );
+
+  (* ----- Variables ----- *)
+
+  SimpleVariable
+		COND_ATTRIBUTES ( base : MemAdr; index : MemAdr );
+
+  (* ----- Memory Access ----- *)
+
+  SymPlusOffset
+		ADRMODE		COND_ATTRIBUTES (offset : LONGINT)
+      ( symbol : CgBase.RelSymb );
+  RegPlusSymPlusOffset
+		ADRMODE		COND_ATTRIBUTES (offset : LONGINT)
+      ( base : Register; symbol : CgBase.RelSymb );
+  OffsetPlusIndexMultFaktor
+		ADRMODE		COND_ATTRIBUTES ( offset : LONGINT; faktor : SHORTINT )
+      ( index: Register );
+  mem
+		ADRMODE		COND_ATTRIBUTES (offset : LONGINT;
+      faktor : SHORTINT) (am: MemAdr);
+
+  (* ----- Register, Memory or Direct Addressing ----- *)
+
+  CMem		ADRMODE		COND_ATTRIBUTES (mode  : CgBase.Mode)
+				(am: MemAdr);
+  RegOrIm	ADRMODE		COND_ATTRIBUTES (mode  : CgBase.Mode)
+				(am: AdrMode);
+  RegOrCMem	ADRMODE		COND_ATTRIBUTES (mode  : CgBase.Mode)
+				(am: AdrMode);
+  RegOrCMemOrIm	ADRMODE		COND_ATTRIBUTES (mode  : CgBase.Mode)
+				(am: AdrMode);
+
+  (* ----- Argument Lists in Procedure Calls  ----- *)
+
+  arglist	;
+  loadln2	;
+
+
+(* -------------------------------------------------------------------------
+   C H A I N   R U L E S
+   ------------------------------------------------------------------------- *)
+
+RULE	Constant.a		-> SymPlusOffset.b;
+  EVAL	{ b.offset	:= a.val; }
+  EMIT	{ b.symbol	:= NullSymb; }
+
+RULE	SymPlusOffset.a		-> RegPlusSymPlusOffset.b;
+  EVAL	{ b.offset	:= a.offset; }
+  EMIT	{ b.base	:= RegNil;
+	  b.symbol	:= a.symbol; }
+
+RULE	reg			-> RegPlusSymPlusOffset.b;
+  COND	{ SizeTable[reg.mode] = 8 }
+  EVAL	{ b.offset	:= 0; }
+  EMIT	{ b.symbol	:= NullSymb;
+	  b.base	:= reg; }
+
+RULE	reg			-> RegPlusSymPlusOffset.b;
+  COST	3;
+  COND	{ SizeTable[reg.mode] < 8 }
+  EVAL	{ b.offset	:= 0; }
+  EMIT	{
+	b.symbol	:= NullSymb;
+	b.base		:= reg;
+	IF SignedTable[reg.mode] THEN
+.	movs{M reg.mode}q	{p reg,reg.mode},{*reg}
+	ELSE
+	  IF SizeTable[reg.mode] = 4 THEN
+.	movl	{p reg,reg.mode},{p reg,reg.mode}
+	  ELSE
+.	movz{M reg.mode}q	{p reg,reg.mode},{*reg}
+	  END;
+	END;
+	}
+
+RULE	reg <rax..rbp>		-> OffsetPlusIndexMultFaktor.b;
+  COND	{ SizeTable[reg.mode] = 8 }
+  EVAL	{ b.offset	:= 0;
+	  b.faktor	:= 1; }
+  EMIT	{ b.index	:= reg; }
+
+RULE	reg <rax..rbp>		-> OffsetPlusIndexMultFaktor.b;
+  COST	3;
+  COND	{ SizeTable[reg.mode] < 8 }
+  EVAL	{ b.offset	:= 0;
+	  b.faktor	:= 1; }
+  EMIT	{
+	b.index		:= reg;
+	IF SignedTable[reg.mode] THEN
+.	movs{M reg.mode}q	{p reg,reg.mode},{*reg}
+	ELSE
+	  IF SizeTable[reg.mode] = 4 THEN
+.	movl	{p reg,reg.mode},{p reg,reg.mode}
+	  ELSE
+.	movz{M reg.mode}q	{p reg,reg.mode},{*reg}
+	  END;
+	END;
+	}
+
+RULE	RegPlusSymPlusOffset.a	-> mem.b;
+  EVAL	{ b.offset	:= a.offset;
+	  b.faktor	:= 1; }
+  EMIT	{ b.am.offset	:= a.offset;
+	  b.am.faktor	:= 1;
+	  b.am.base	:= a.base;
+	  b.am.index	:= RegNil;
+	  b.am.symbol	:= a.symbol; }
+
+RULE	OffsetPlusIndexMultFaktor.a	-> mem.b;
+  EVAL	{ b.offset	:= a.offset;
+	  b.faktor	:= a.faktor; }
+  EMIT	{ b.am.offset	:= a.offset;
+	  b.am.faktor	:= a.faktor;
+	  b.am.base	:= RegNil;
+	  b.am.index	:= a.index;
+	  b.am.symbol	:= NullSymb; }
+
+RULE	reg.a			-> RegOrIm.b;
+  EVAL	{ b.mode    := a.mode; }
+  EMIT	{ b.am.kind := Mreg;
+	  b.am.mode := a.mode;
+	  b.am.reg  := a; }
+
+RULE	reg.a			-> RegOrCMem.b;
+  EVAL	{ b.mode    := a.mode; }
+  EMIT	{ b.am.kind := Mreg;
+	  b.am.mode := a.mode;
+	  b.am.reg  := a; }
+
+RULE	CMem.a			-> RegOrCMem.b;
+  EVAL	{ b.mode    := a.mode; }
+  EMIT	{ b.am.kind := Mmem;
+	  b.am.mode := a.mode;
+	  b.am.mem  := a.am; }
+
+RULE	RegOrCMem.a		-> RegOrCMemOrIm.b;
+  EVAL	{ b.mode    := a.mode; }
+  EMIT	{ b.am.kind := a.am.kind;
+	  b.am.mode := a.mode;
+	  IF a.am.kind = Mreg
+	    THEN b.am.reg := a.am.reg;
+	    ELSE b.am.mem := a.am.mem;
+	  END; }
+
+RULE	Constant.a		-> RegOrIm.b;
+  EVAL	{ b.mode     := a.mode; }
+  EMIT	{ b.am.kind  := Mconst;
+	  b.am.mode  := a.mode;
+	  b.am.constant := a.val; }
+
+RULE	Constant.a		-> RegOrCMemOrIm.b;
+  EVAL	{ b.mode     := a.mode; }
+  EMIT	{ b.am.kind  := Mconst;
+	  b.am.mode  := a.mode;
+	  b.am.constant := a.val; }
+
+RULE	mem.a			-> reg.b;
+  COST 2;
+  EVAL	{ b.mode := SignedQuad; }
+  EMIT	{
+	IF (a.am.offset = 0) AND
+	   (a.am.faktor = 1) AND
+	   (a.am.symbol = NullSymb) AND
+	   (((a.am.base  = b) AND (a.am.index = RegNil)) OR
+	    ((a.am.index = b) AND (a.am.base  = RegNil))) THEN
+	  (* skip leaq (reg),reg *)
+	ELSE
+.	leaq	{m a.am},{*b}
+	END;
+	}
+
+RULE	RegOrCMemOrIm.o		-> reg.b;
+  COST	2;
+  EVAL	{ b.mode := o.mode }
+  EMIT	{
+.	mov{M o.mode}	{a o.am},{p b,o.mode}
+	}
+
+RULE	FloatConstant.co	-> CMem.b;
+  COND	{ co.mode = FloatShort }
+  EVAL	{ b.mode := co.mode; }
+  EMIT	{
+	GetLabel (lab);
+	b.am.offset	:= 0;
+	b.am.faktor	:= 0;
+	b.am.base	:= RegNil;
+	b.am.index	:= RegNil;
+	b.am.symbol	:= lab;
+	tr1.r := co.val;
+	ConvertREALtoString (co.val, str);
+.	.data
+.	.balign 4
+.{l lab}:
+.	.long	{i tr1.c}		# {s str}
+.	.text
+	}
+
+RULE	FloatConstant.co	-> CMem.b;
+  COND	{ co.mode = FloatLong }
+  EVAL	{ b.mode := co.mode; }
+  EMIT	{
+	GetLabel (lab);
+	b.am.offset	:= 0;
+	b.am.faktor	:= 0;
+	b.am.base	:= RegNil;
+	b.am.index	:= RegNil;
+	b.am.symbol	:= lab;
+	tr2.r := co.val;
+	ConvertREALtoString (co.val, str);
+.	.data
+.	.balign 8
+.{l lab}:
+.	.long	{i tr2.c2},{i tr2.c1}		# {s str}
+.	.text
+	}
+
+RULE	CMem.o			-> freg <st>;
+  COST 20;
+  EMIT	{
+	PushFStack;
+.	fld{M o.mode}	{m o.am}
+	}
+
+RULE	freg			-> fstack;
+  COST 2;
+  EMIT	{
+	IF Kommentar THEN
+.					/* Kettenregel {*freg} -> {*fstack} */
+	END;
+	}
+
+(* -------------------------------------------------------------------------
+   C O N S T A N T   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE	ShortCardConstant	-> Constant;
+  EVAL	{ Constant.val  := ShortCardConstant.c;
+	  Constant.mode := UnsignedWord; };
+
+RULE	LongCardConstant	-> Constant;
+  EVAL	{ Constant.val  := INTEGER(LongCardConstant.c);
+	  Constant.mode := UnsignedLong; };
+
+RULE	Card64Constant		-> Constant;
+  COND	{ (Card64Constant.high = 0) AND (Card64Constant.low <= 7FFFFFFFH) }
+  EVAL	{ Constant.val  := LONGINT(Card64Constant.low);
+	  Constant.mode := UnsignedQuad; };
+
+RULE	Card64Constant		-> reg;
+  COST	3;
+  EVAL	{ reg.mode := UnsignedQuad; }
+  EMIT	{
+.	movabsq	$0x-
+	  AssHex32(Card64Constant.high);
+	  AssHex32(Card64Constant.low);
+.	,{*reg}
+	};
+
+RULE	ShortIntConstant	-> Constant;
+  EVAL	{ Constant.val  := ShortIntConstant.c;
+	  Constant.mode := SignedWord; };
+
+RULE	LongIntConstant		-> Constant;
+  EVAL	{ Constant.val  := LongIntConstant.c;
+	  Constant.mode := SignedLong; };
+
+RULE	Int64Constant		-> Constant;
+  COND	{ ((Int64Constant.high = 0) AND (Int64Constant.low <= 7FFFFFFFH)) OR
+	  ((Int64Constant.high = -1) AND (Int64Constant.low >= 80000000H)) }
+  EVAL	{ Constant.val  := LONGINT(Int64Constant.low);
+	  Constant.mode := SignedQuad; };
+
+RULE	Int64Constant		-> reg;
+  COST	3;
+  EVAL	{ reg.mode := SignedQuad; }
+  EMIT	{
+.	movabsq	$0x-
+	  AssHex32(LONGCARD(Int64Constant.high));
+	  AssHex32(Int64Constant.low);
+.	,{*reg}
+	};
+
+RULE	RealConstant		-> FloatConstant;
+  EVAL	{ FloatConstant.mode := FloatShort;
+	  FloatConstant.val  := RealConstant.c; }
+
+RULE	LongRealConstant	-> FloatConstant;
+  EVAL	{ FloatConstant.mode := FloatLong;
+	  FloatConstant.val  := LongRealConstant.c; }
+
+RULE	CharConstant		-> Constant;
+  EVAL	{ Constant.val  := ORD (CharConstant.c);
+	  Constant.mode := UnsignedByte; };
+
+RULE	BoolConstant		-> Constant;
+  EVAL	{ IF BoolConstant.val THEN Constant.val := 1;
+			      ELSE Constant.val := 0; END;
+	  Constant.mode := UnsignedByte; };
+
+RULE	SetConstant		-> Constant;
+  EVAL	{ Constant.val  := LONGINT (SetConstant.c);
+	  Constant.mode := UnsignedLong; };
+
+RULE	NilConstant		-> Constant;
+  EVAL	{ Constant.val  := 0;
+	  Constant.mode := UnsignedQuad; };
+
+RULE	ProcedureConstant	-> SymPlusOffset.b ;
+  EVAL	{ b.offset	:= 0; }
+  EMIT	{ b.symbol	:= ProcedureConstant.index^.Entry; };
+
+RULE	StringAddr		-> SymPlusOffset.b;
+  EVAL	{ b.offset	:= 0; }
+  EMIT	{ b.symbol	:= StringAddr.index; };
+
+
+(* -------------------------------------------------------------------------
+   A D R E S S   C O M P U T A T I O N   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE	LocalVariable.op		-> SimpleVariable.var;
+  EVAL	{ var.base.offset  := op.offset;
+	  var.base.base	   := Regrbp;
+	  var.base.symbol  := NullSymb;
+	  var.base.index   := RegNil;
+	  var.base.faktor  := 0;
+	  var.index.offset := 0;
+	  var.index.base   := RegNil;
+	  var.index.symbol := NullSymb;
+	  var.index.index  := RegNil;
+	  var.index.faktor := 0; }
+
+RULE	LocalVariable.op		-> RegPlusSymPlusOffset.b;
+  EVAL	{ b.offset	:= op.offset; }
+  EMIT	{ b.base	:= Regrbp;
+	  b.symbol	:= NullSymb; }
+
+ROUTINE GlobalVariable
+     {AddOffset (Atoffset, op1, result);};
+
+RULE	StaticVariable.op		-> SimpleVariable.var;
+  EVAL	{ var.base.offset  := op.offset;
+	  var.base.base	   := RegNil;
+	  var.base.symbol  := op.module^.Statics;
+	  var.base.index   := RegNil;
+	  var.base.faktor  := 0;
+	  var.index.offset := 0;
+	  var.index.base   := RegNil;
+	  var.index.symbol := NullSymb;
+	  var.index.index  := RegNil;
+	  var.index.faktor := 0; }
+
+RULE	StaticVariable.op		-> SymPlusOffset.b;
+  EVAL	{ b.offset	:= op.offset; }
+  EMIT	{ b.symbol	:= op.module^.Statics; };
+
+ROUTINE LocalValueParam
+     {LocalVariable (Atoffset, result);};
+
+ROUTINE LocalVarParam
+     {LocalVariable (Atoffset, result);
+      Content   (SignedQuad, result, result)};
+
+ROUTINE LocalOpenArrayValueParam
+     {LocalVariable (Atoffset, result);
+      Content   (SignedQuad, result, result)};
+
+ROUTINE GlobalValueParam
+     {AddOffset (Atoffset, op1, result);};
+
+ROUTINE GlobalVarParam
+     {AddOffset (Atoffset, op1, result);
+      Content   (SignedQuad, result, result)};
+
+ROUTINE GlobalOpenArrayValueParam
+     {AddOffset (Atoffset, op1, result);
+      Content   (SignedQuad, result, result)};
+
+ROUTINE UsePointer
+     { result := op1 };
+
+RULE	FrameBase.op			-> reg <rbp>;
+  COND	{ op.level = CurLevel };
+  EVAL	{ reg.mode := SignedQuad; }
+
+RULE	FrameBase.op			-> CMem.b;
+  COND	{ op.level < CurLevel };
+  EVAL	{ b.mode	:= SignedQuad; }
+  EMIT	{ b.am.offset	:= 8*op.level;
+	  b.am.faktor	:= 0;
+	  b.am.base	:= RegNil;
+	  b.am.index	:= RegNil;
+	  b.am.symbol	:= DisplaySym;
+	  SaveDisplay [op.level] := TRUE; };
+
+RULE	FixedPlus FrameBase Constant	-> SimpleVariable.var;
+  COND	{ FrameBase.level < CurLevel };
+  EVAL	{ var.base.offset  := Constant.val;
+	  var.base.base	   := RegNil;
+	  var.base.symbol  := NullSymb;
+	  var.base.index   := RegNil;
+	  var.base.faktor  := 1;
+	  var.index.offset := 8*FrameBase.level;
+	  var.index.base   := RegNil;
+	  var.index.symbol := DisplaySym;
+	  var.index.index  := RegNil;
+	  var.index.faktor := 0; }
+  EMIT	{ SaveDisplay [FrameBase.level] := TRUE; };
+
+ROUTINE ParamBase
+     {FrameBase (Atproc, Atlevel, result);};
+
+ROUTINE   AddOffset
+     { LongIntConstant (Atoffset, result);
+       FixedPlus (SignedQuad, op1, result, result); };
+
+ROUTINE   Subscript {
+     (* op1 = Base, op2 = Index, op3 = Lwb, op4 = Upb *)
+	   Coerce (AtIndexMode, UnsignedQuad, op2, op2);
+	   LongCardConstant (AtElemSize, result);
+	   Coerce (UnsignedLong, UnsignedQuad, result, result);
+	   FixedMult (UnsignedQuad, op2, result, result);
+	   AddAddr (op1, result, result);
+	   e:=op3;
+	   AddOffset (-INTEGER(AtElemSize)*e^.gcg^.Constant.val, result, result);
+		      (* op3 is known to be constant *) };
+
+ROUTINE   AddAddr
+     { FixedPlus (UnsignedQuad, op1, op2, result); };
+
+ROUTINE SelectField
+     {AddOffset (Atoffset, op1, result);};
+
+
+(* -------------------------------------------------------------------------
+   T E M P O R A R I E S   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+ROUTINE UseAddressTempo
+     {UseDataTempo (SignedQuad, Attempo, result);};
+
+ROUTINE AssignAddressTempo
+     {AssignDataTempo (SignedQuad, Attempo, op1)};
+
+ROUTINE AssignDataTempo
+     {LocalVariable (Attempo, optemp); Assign (Atmode, optemp, op1);};
+
+ROUTINE UseDataTempo
+     {LocalVariable (Attempo, result); Content (Atmode, result, result);};
+
+
+(* -------------------------------------------------------------------------
+   M E M O R Y   A C C E S S   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE	Content.op	mem.a	-> CMem.b;
+  EVAL	{ b.mode := op.mode; }
+  EMIT	{ b.am	 := a.am; }
+
+
+(* -------------------------------------------------------------------------
+   A S S I G N M E N T   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE	Assign.op	mem RegOrIm.o;
+  COND	{ op.mode < FloatShort };
+  COST 2;
+  EMIT	{.	mov{M op.mode}	{a o.am},{m mem.am} };
+
+RULE	Assign.op	mem freg <st>;
+  COND	{ op.mode >= FloatShort };
+  COST 45;
+  EMIT	{
+.	fstp{M op.mode}	{m mem.am}
+	PopFStack;
+	};
+
+RULE	Assign.op      mem FloatConstant;
+  COND	{ op.mode = FloatShort };
+  COST 2;
+  EMIT	{
+	tr1.r := FloatConstant.val;
+.	movl	${i tr1.c},{m mem.am}
+	};
+
+RULE	Assign.op      mem FloatConstant;
+  COND	{ op.mode = FloatLong };
+  COST 4;
+  EMIT	{
+	tr2.r := FloatConstant.val;
+.	movl	${i tr2.c2},{m mem.am}
+	INC (mem.am.offset, 4);
+.	movl	${i tr2.c1},{m mem.am}
+	};
+
+RULE	Assign.op	mem CMem;
+  COND	{ (op.mode = FloatShort) AND (CMem.mode = FloatShort) };
+  COST 4;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+.	movl	{m CMem.am},{p s,UnsignedLong}
+.	movl	{p s,UnsignedLong},{m mem.am}
+	}
+
+RULE	Assign.op	mem CMem;
+  COND	{ (op.mode = FloatLong) AND (CMem.mode = FloatLong) };
+  COST 4;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+.	movq	{m CMem.am},{*s}
+.	movq	{*s},{m mem.am}
+	}
+
+RULE	Assign.op	SimpleVariable.dest
+			Content  SimpleVariable.src;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) }
+
+RULE	AssignLong.op	mem.ziel mem.quelle;
+  COND { (op.size >= 8) }
+  COST 20;
+  CHANGE <rcx, rsi, rdi>;
+  EMIT	{
+.	leaq	{m quelle.am},%rsi
+.	leaq	{m ziel.am},%rdi
+	IF ziel.am.offset MOD 8 >= 1 THEN
+	  DEC (op.size, 8-(ziel.am.offset MOD 8));
+	END;
+	IF op.size >= 8 THEN
+.	movq	${i op.size DIV 8},%rcx
+	END;
+.	cld
+	IF ziel.am.offset MOD 2 = 1 THEN
+.	movsb
+	END;
+	IF (ziel.am.offset MOD 4 = 1) OR (ziel.am.offset MOD 4 = 2) THEN
+.	movsw
+	END;
+	IF (ziel.am.offset MOD 8 >= 1) AND (ziel.am.offset MOD 8 <= 4) THEN
+.	movsl
+	END;
+	IF op.size >= 16 THEN
+.	repz
+	END;
+	IF op.size >= 8 THEN
+.	movsq
+	END;
+	IF op.size MOD 8 >= 4 THEN
+.	movsl
+	END;
+	IF op.size MOD 4 >= 2 THEN
+.	movsw
+	END;
+	IF op.size MOD 2 >= 1 THEN
+.	movsb
+	END;
+	};
+
+RULE	AssignLong.op	mem.ziel mem.quelle;
+  COND { op.size <= 16 }
+  COST 4;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	IF op.size >= 8 THEN
+.	movq	{m quelle.am},{*s}
+.	movq	{*s},{m ziel.am}
+	INC (quelle.am.offset, 8);
+	INC (ziel.am.offset, 8);
+	DEC (op.size, 8);
+	END;
+	IF op.size >= 8 THEN
+.	movq	{m quelle.am},{*s}
+.	movq	{*s},{m ziel.am}
+	INC (quelle.am.offset, 8);
+	INC (ziel.am.offset, 8);
+	DEC (op.size, 8);
+	END;
+	IF op.size >= 4 THEN
+.	movl	{m quelle.am},{p s,UnsignedLong}
+.	movl	{p s,UnsignedLong},{m ziel.am}
+	INC (quelle.am.offset, 4);
+	INC (ziel.am.offset, 4);
+	DEC (op.size, 4);
+	END;
+	IF op.size DIV 2 > 0 THEN
+.	movw	{m quelle.am},{w s}
+.	movw	{w s},{m ziel.am}
+	INC (quelle.am.offset, 2);
+	INC (ziel.am.offset, 2);
+	END;
+	IF op.size MOD 2 > 0 THEN
+.	movb	{m quelle.am},{b s}
+.	movb	{b s},{m ziel.am}
+	END;
+	}
+
+RULE	Inc1.op		mem;
+  COST 6;
+  EMIT	{.	inc{M op.mode}	{m mem.am} };
+
+RULE	Dec1.op		mem;
+  COST 6;
+  EMIT	{.	dec{M op.mode}	{m mem.am} };
+
+RULE	Inc2.op		mem RegOrIm.o;
+  COST 7;
+  EMIT	{.	add{M op.mode}	{a o.am},{m mem.am} };
+
+RULE	Dec2.op		mem RegOrIm.o;
+  COST 7;
+  EMIT	{.	sub{M op.mode}	{a o.am},{m mem.am} };
+
+ROUTINE Incl (* Mengeneinschluss *)
+  { Coerce (Atmode, UnsignedLong, op2, op2);
+    InclL (op1, op2); };
+
+RULE	InclL.op	mem RegOrIm.o;
+  COST 8;
+  EMIT	{.	btsl	{a o.am},{m mem.am} };
+
+ROUTINE Excl (* Mengenausschluss *)
+  { Coerce (Atmode, UnsignedLong, op2, op2);
+    ExclL (op1, op2); };
+
+RULE	ExclL.op	mem RegOrIm.o;
+  COST 8;
+  EMIT	{.	btrl	{a o.am},{m mem.am} };
+
+
+(* -------------------------------------------------------------------------
+   S K I P   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE	SkipAddress	RegOrCMemOrIm;
+  COST 0;
+
+RULE	SkipData	RegOrCMemOrIm;
+COST 0;
+
+(* -------------------------------------------------------------------------
+   W H O L E   N U M B E R   A R I T H M E T I C   R U L E S
+   ------------------------------------------------------------------------- *)
+
+RULE	FixedNegate	Constant.a		-> Constant.b;
+  EVAL	{ b.val := -a.val;
+	  b.mode := a.mode; }
+
+RULE    FixedNegate.op	reg.a			-> reg.res;
+  COST 2;
+  TARGET a;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	neg{M op.mode}	{p a,op.mode}
+	};
+
+RULE	FixedAbs.op	Constant.a		-> Constant.b;
+  EVAL	{ IF a.val < 0 THEN
+	    IF a.val = MIN(LONGINT) THEN
+	      ERROR ("ABS with this argument would raise overflow", CurPos);
+	    ELSE
+	      b.val := -a.val;
+	    END;
+	  ELSE
+	    b.val := a.val
+	  END;
+	  b.mode := a.mode; }
+
+RULE	FixedAbs.op	reg.a			-> reg.res;
+  COND { SignedTable[op.mode] };
+  COST 11;
+  TARGET a;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+	GetLabel (lab);
+.	cmp{M op.mode}	$0,{p a,op.mode}
+.	jg	{l lab}
+.	neg{M op.mode}	{p a,op.mode}
+.{l lab}:
+	};
+
+RULE    FixedPlus Constant.c1 Constant.c2 -> Constant.c;
+  EVAL	{ c.val := c1.val + c2.val;
+	  c.mode := c1.mode; }
+
+RULE	FixedPlus SymPlusOffset.a Constant.c -> SymPlusOffset.b;
+  EVAL	{ b.offset	:= a.offset + c.val; }
+  EMIT	{ b.symbol	:= a.symbol; }
+
+RULE	FixedPlus SymPlusOffset.a reg -> RegPlusSymPlusOffset.b;
+  COND	{ SizeTable[reg.mode] = 8 }
+  EVAL	{ b.offset	:= a.offset; }
+  EMIT	{ b.base	:= reg;
+	  b.symbol	:= a.symbol; }
+
+RULE	FixedPlus SymPlusOffset.a reg -> RegPlusSymPlusOffset.b;
+  COST	3;
+  COND	{ SizeTable[reg.mode] < 8 }
+  EVAL	{ b.offset	:= a.offset; }
+  EMIT	{
+	b.base		:= reg;
+	b.symbol	:= a.symbol;
+	IF SignedTable[reg.mode] THEN
+.	movs{M reg.mode}q	{p reg,reg.mode},{*reg}
+	ELSE
+	  IF SizeTable[reg.mode] = 4 THEN
+.	movl	{p reg,reg.mode},{p reg,reg.mode}
+	  ELSE
+.	movz{M reg.mode}q	{p reg,reg.mode},{*reg}
+	  END;
+	END;
+	}
+
+RULE	FixedPlus RegPlusSymPlusOffset.a Constant.c -> RegPlusSymPlusOffset.b;
+  EVAL	{ b.offset	:= a.offset + c.val; }
+  EMIT	{ b.base	:= a.base;
+	  b.symbol	:= a.symbol; }
+
+RULE	FixedPlus OffsetPlusIndexMultFaktor.a Constant.c
+				-> OffsetPlusIndexMultFaktor.b;
+  EVAL	{ b.offset	:= a.offset + c.val;
+	  b.faktor	:= a.faktor; }
+  EMIT	{ b.index	:= a.index; }
+
+RULE	FixedPlus OffsetPlusIndexMultFaktor.a1 RegPlusSymPlusOffset.a2 -> mem.b;
+  EVAL	{ b.offset	:= a1.offset + a2.offset;
+	  b.faktor	:= a1.faktor; }
+  EMIT	{ b.am.offset	:= a1.offset + a2.offset;
+	  b.am.faktor	:= a1.faktor;
+	  b.am.base	:= a2.base;
+	  b.am.index	:= a1.index;
+	  b.am.symbol	:= a2.symbol; }
+
+RULE	FixedPlus mem.a Constant.c -> mem.b;
+  EVAL	{ b.offset	:= a.offset + c.val;
+	  b.faktor	:= a.faktor; }
+  EMIT	{ b.am.offset	:= a.am.offset + c.val;
+	  b.am.faktor	:= a.am.faktor;
+	  b.am.base	:= a.am.base;
+	  b.am.index	:= a.am.index;
+	  b.am.symbol	:= a.am.symbol; }
+
+RULE	FixedPlus SimpleVariable.src Constant.c	-> SimpleVariable.dest;
+  EVAL	{ dest.base	    := src.base;
+	  dest.index	    := src.index;
+	  dest.base.offset  := src.base.offset + c.val; }
+
+RULE    FixedPlus.op	reg.r RegOrCMemOrIm.o -> reg.res;
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{.	add{M o.mode}	{a o.am},{p r,o.mode} };
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedPlus
+			    Content  SimpleVariable.src
+			    Constant;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) AND
+	  (Constant.val = 1) }
+  COST 4;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	inc{M op.mode}	{m dest.base}
+	}
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedPlus
+			    Content  SimpleVariable.src
+			    RegOrIm.o;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) }
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	add{M op.mode}	{a o.am},{m dest.base}
+	};
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedPlus
+			    Content  SimpleVariable.src1
+			    Content  SimpleVariable.src2;
+  COND	{ EqualMemAdr (src1.base, dest.base) AND
+	  EqualMemAdr (src1.index, dest.index) AND
+	  EqualMemAdr (src2.base, dest.base) AND
+	  EqualMemAdr (src2.index, dest.index) }
+  COST 4;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	shl{M op.mode}	$1, {m dest.base}
+	};
+
+RULE    FixedMinus Constant.c1 Constant.c2 -> Constant.c;
+  EVAL	{ c.val := c1.val - c2.val;
+	  c.mode := c1.mode; }
+
+RULE	FixedMinus SymPlusOffset.a Constant.c -> SymPlusOffset.b;
+  EVAL	{ b.offset	:= a.offset - c.val; }
+  EMIT	{ b.symbol	:= a.symbol; }
+
+RULE	FixedMinus reg Constant.c -> RegPlusSymPlusOffset.b;
+  COND	{ (SizeTable[reg.mode] = 8) AND (c.val > MIN(LONGINT)) }
+  EVAL	{ b.offset	:= - c.val; }
+  EMIT	{ b.base	:= reg;
+	  b.symbol	:= NullSymb; }
+
+RULE	FixedMinus reg Constant.c -> RegPlusSymPlusOffset.b;
+  COST	3;
+  COND	{ SizeTable[reg.mode] < 8 }
+  EVAL	{ b.offset	:= - c.val; }
+  EMIT	{
+	b.base		:= reg;
+	b.symbol	:= NullSymb;
+	IF SignedTable[reg.mode] THEN
+.	movs{M reg.mode}q	{p reg,reg.mode},{*reg}
+	ELSE
+	  IF SizeTable[reg.mode] = 4 THEN
+.	movl	{p reg,reg.mode},{p reg,reg.mode}
+	  ELSE
+.	movz{M reg.mode}q	{p reg,reg.mode},{*reg}
+	  END;
+	END;
+	}
+
+RULE	FixedMinus RegPlusSymPlusOffset.a Constant.c -> RegPlusSymPlusOffset.b;
+  EVAL	{ b.offset	:= a.offset - c.val; }
+  EMIT	{ b.base	:= a.base;
+	  b.symbol	:= a.symbol; }
+
+RULE	FixedMinus OffsetPlusIndexMultFaktor.a Constant.c
+				-> OffsetPlusIndexMultFaktor.b;
+  EVAL	{ b.offset	:= a.offset - c.val;
+	  b.faktor	:= a.faktor; }
+  EMIT	{ b.index	:= a.index; }
+
+RULE	FixedMinus mem.a Constant.c -> mem.b;
+  EVAL	{ b.offset	:= a.offset - c.val;
+	  b.faktor	:= a.faktor; }
+  EMIT	{ b.am.offset	:= a.am.offset - c.val;
+	  b.am.faktor	:= a.am.faktor;
+	  b.am.base	:= a.am.base;
+	  b.am.index	:= a.am.index;
+	  b.am.symbol	:= a.am.symbol; }
+
+RULE	FixedMinus SimpleVariable.src Constant.c -> SimpleVariable.dest;
+  EVAL	{ dest.base	    := src.base;
+	  dest.index	    := src.index;
+	  dest.base.offset  := src.base.offset - c.val; }
+
+RULE    FixedMinus.op	reg.r RegOrCMemOrIm.o -> reg.res;
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{.	sub{M o.mode}	{a o.am},{p r,o.mode} };
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedMinus
+			    Content  SimpleVariable.src
+			    Constant;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) AND
+	  (Constant.val = 1) }
+  COST 4;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	dec{M op.mode}	{m dest.base}
+	}
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedMinus
+			    Content  SimpleVariable.src
+			    RegOrIm.o;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) }
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	sub{M op.mode}	{a o.am},{m dest.base}
+	};
+
+RULE	FixedMinus.op
+	    Content  SimpleVariable.src1
+	    Content  SimpleVariable.src2 -> Constant.c;
+  COND	{ EqualMemAdr (src1.base, src2.base) AND
+	  EqualMemAdr (src1.index, src2.index) }
+  EVAL	{ c.val := 0;
+	  c.mode := op.mode; }
+
+RULE    FixedMult Constant.c1 Constant.c2 -> Constant.c;
+  EVAL	{ c.val := c1.val * c2.val;
+	  c.mode := c1.mode; }
+
+RULE	FixedMult.op	RegOrCMemOrIm.o1 Constant.c	-> Constant.res;
+  COND	{ c.val = 0 };
+  EVAL	{ res.mode := op.mode;
+	  res.val  := 0; }
+
+RULE	FixedMult	reg.r Constant.c		-> reg.res;
+  COND { c.val = 1 };
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedMult
+			    Content  SimpleVariable.src
+			    Constant;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) AND
+	  (Constant.val = 1) }
+
+RULE	FixedMult.op	reg.r Constant.c		-> reg.res;
+  COND { c.val = 2 };
+  COST 1;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{.	add{M op.mode}	{p r,op.mode}, {p r,op.mode} };
+
+RULE	FixedMult.op	reg.r Constant.c		-> reg.res;
+  COND { c.val = 4 };
+  COST 1;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{
+.	add{M op.mode}	{p r,op.mode}, {p r,op.mode}
+.	add{M op.mode}	{p r,op.mode}, {p r,op.mode}
+	};
+
+RULE	FixedMult	OffsetPlusIndexMultFaktor.a Constant.c
+					-> OffsetPlusIndexMultFaktor.b;
+  COND { (a.faktor <= 8) AND (c.val <= 8) AND
+	 ((c.val*a.faktor=0) OR (c.val*a.faktor=1) OR (c.val*a.faktor=2) OR
+	  (c.val*a.faktor=4) OR (c.val*a.faktor=8)) };
+  EVAL	{ b.offset := a.offset * c.val;
+	  b.faktor := a.faktor * c.val; }
+  EMIT	{ b.index  := a.index; }
+
+RULE	FixedMult	OffsetPlusIndexMultFaktor.a Constant.c	-> mem.b;
+  COND { (a.faktor <= 8) AND (c.val <= 9) AND
+	 ((c.val*a.faktor=3) OR (c.val*a.faktor=5) OR (c.val*a.faktor=9)) };
+  EVAL	{ b.faktor := a.faktor * c.val - 1;
+	  b.offset := a.offset * c.val; }
+  EMIT	{ b.am.faktor := a.faktor * c.val - 1;
+	  b.am.offset := a.offset * c.val;
+	  b.am.index  := a.index;
+	  b.am.base   := a.index;
+	  b.am.symbol := NullSymb; }
+
+RULE	FixedPlus
+	    SimpleVariable.base
+	    FixedMult
+		Coerce Content SimpleVariable.index
+		Constant.c	-> SimpleVariable.dest;
+  COND	{ IsNilMemAdr (base.index) AND
+	  IsNilMemAdr (index.index) AND
+	  (SizeTable[Coerce.premode] = 8) AND
+	  (SizeTable[Coerce.postmode] = 8) AND
+	  (SizeTable[FixedMult.mode] = 8) AND
+	  (SizeTable[FixedPlus.mode] = 8) AND
+	  ((c.val = 1) OR (c.val = 2) OR (c.val = 4) OR (c.val = 8)) }
+  EVAL	{ dest.base	    := base.base;
+	  dest.index	    := index.base;
+	  dest.base.faktor  := c.val; }
+
+RULE	FixedMult.op	reg.r Constant.c	-> reg.res;
+  COND { (NOT SignedTable [op.mode] OR (c.val > 0)) AND
+	      IsPowerOfTwo (c.val) AND (Log2(c.val) # 0) };
+  COST 3;
+  TARGET r;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{.	shl{M op.mode}	${i Log2(c.val)}, {p r,op.mode} };
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedMult
+			    Content  SimpleVariable.src
+			    Constant.c;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) AND
+	  (NOT SignedTable [op.mode] OR (c.val > 0)) AND
+	  IsPowerOfTwo (c.val) AND (Log2(c.val) # 0) };
+  COST 4;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	shl{M op.mode}	${i Log2(c.val)}, {m dest.base}
+	};
+
+RULE	FixedMult.op	reg.r Constant.c	-> mem.b;
+  COND { (SizeTable [r.mode] = 8) AND (c.val > 1) AND
+	 (c.val MOD 3 = 0) AND IsPowerOfTwo (c.val DIV 3) };
+  COST 3;
+  EVAL	{ b.faktor := 2;
+	  b.offset := 0; }
+  EMIT	{
+.	shl{M op.mode}	${i Log2(c.val DIV 3)}, {p r,op.mode}
+	  b.am.faktor := 2;
+	  b.am.offset := 0;
+	  b.am.index  := r;
+	  b.am.base   := r;
+	  b.am.symbol := NullSymb;
+	}
+
+RULE	FixedMult.op	reg.r Constant.c	-> mem.b;
+  COND { (SizeTable [r.mode] = 8) AND (c.val > 1) AND
+	 (c.val MOD 5 = 0) AND IsPowerOfTwo (c.val DIV 5) };
+  COST 3;
+  EVAL	{ b.faktor := 4;
+	  b.offset := 0; }
+  EMIT	{
+.	shl{M op.mode}	${i Log2(c.val DIV 5)}, {p r,op.mode}
+	  b.am.faktor := 4;
+	  b.am.offset := 0;
+	  b.am.index  := r;
+	  b.am.base   := r;
+	  b.am.symbol := NullSymb;
+	}
+
+RULE	FixedMult.op	reg.r Constant.c	-> mem.b;
+  COND { (SizeTable [r.mode] = 8) AND (c.val > 1) AND
+	 (c.val MOD 9 = 0) AND IsPowerOfTwo (c.val DIV 9) };
+  COST 3;
+  EVAL	{ b.faktor := 8;
+	  b.offset := 0; }
+  EMIT	{
+.	shl{M op.mode}	${i Log2(c.val DIV 9)}, {p r,op.mode}
+	  b.am.faktor := 8;
+	  b.am.offset := 0;
+	  b.am.index  := r;
+	  b.am.base   := r;
+	  b.am.symbol := NullSymb;
+	}
+
+RULE  FixedMult.op	reg.o1 RegOrCMemOrIm.o2		-> reg.res;
+  COST 12;
+  TARGET o1;
+  EVAL	{ res.mode := op.mode; }
+  EMIT  {.	imul{M op.mode}	{a o2.am},{p o1,op.mode} };
+
+RULE  FixedMult.op	Constant.c RegOrCMem.o2		-> reg.res;
+  COST 12;
+  EVAL	{ res.mode := op.mode; }
+  EMIT  {.	imul{M op.mode}	${i c.val},{a o2.am},{p res,op.mode} };
+
+RULE	FixedMult.op
+	    Content  SimpleVariable.src1
+	    Content  SimpleVariable.src2 -> reg.res;
+  COND	{ EqualMemAdr (src1.base, src2.base) AND
+	  EqualMemAdr (src1.index, src2.index) }
+  COST 13;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+	EmitIndex (src1.base, src1.index, res);
+.	mov{M op.mode}	{m src1.base},{p res,op.mode}
+.	imul{M op.mode}	{p res,op.mode},{p res,op.mode}
+	};
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedMult
+			    Content  SimpleVariable.src1
+			    Content  SimpleVariable.src2;
+  COND	{ EqualMemAdr (src1.base, dest.base) AND
+	  EqualMemAdr (src1.index, dest.index) AND
+	  EqualMemAdr (src2.base, dest.base) AND
+	  EqualMemAdr (src2.index, dest.index) }
+  COST 14;
+  SCRATCH s <rax..r15>, res <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	mov{M op.mode}	{m dest.base},{p res,op.mode}
+.	imul{M op.mode}	{p res,op.mode},{p res,op.mode}
+.	mov{M op.mode}	{p res,op.mode},{m dest.base}
+	};
+
+RULE	FixedMult.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rax>;
+  COND { NOT SignedTable [op.mode] };
+  COST 12;
+  TARGET r1;
+  CHANGE <rdx>;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{.	mul{M op.mode}	{p r2,op.mode} };
+
+RULE	FixedDiv	Constant.a Constant.b	-> Constant.c;
+  EVAL { IF b.val = 0 THEN ERROR ("DIV by 0", CurPos);
+		      ELSE c.val := a.val DIV b.val END;
+	  c.mode := a.mode; }
+
+RULE	FixedDiv.op	reg.r Constant.c	-> reg.res;
+  COND { c.val = 0 };
+  TARGET r;
+  EVAL	{ ERROR ("DIV by 0", CurPos);
+	  res.mode := op.mode; }
+
+RULE	FixedDiv.op	reg.r Constant.c	-> reg.res;
+  COND { c.val = 1 };
+  TARGET r;
+  EVAL	{ res.mode := op.mode; }
+
+RULE	FixedDiv	OffsetPlusIndexMultFaktor.a Constant.c
+					-> OffsetPlusIndexMultFaktor.b;
+  COND { (a.faktor > 0) AND (a.faktor <= 8) AND
+	 (c.val <= 8) AND (c.val # 0) AND
+	 (a.faktor MOD c.val = 0) AND (a.offset MOD c.val = 0) AND
+	 ((a.faktor DIV c.val = 1) OR (a.faktor DIV c.val = 2) OR
+	  (a.faktor DIV c.val = 4) OR (a.faktor DIV c.val = 8)) };
+  EVAL	{ b.faktor := a.faktor DIV c.val;
+	  b.offset := a.offset DIV c.val; }
+  EMIT	{ b.index  := a.index; }
+
+RULE	FixedDiv.op	reg.r Constant.c	-> reg.res;
+  COND { (NOT SignedTable [op.mode]) AND
+	 IsPowerOfTwo (c.val) AND (Log2 (c.val) # 0) };
+  COST 4;
+  TARGET r;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{.	shr{M op.mode}	${i Log2 (c.val)}, {p r,op.mode} };
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedDiv
+			    Content  SimpleVariable.src
+			    Constant.c;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) AND
+	  (NOT SignedTable [op.mode]) AND
+	  IsPowerOfTwo (c.val) AND (Log2(c.val) # 0) };
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	shr{M op.mode}	${i Log2(c.val)}, {m dest.base}
+	};
+
+RULE	FixedDiv.op	reg.r Constant.c	-> reg.res;
+  COND { (SignedTable [op.mode]) AND
+	 IsPowerOfTwo (c.val) AND (Log2 (c.val) # 0) };
+  COST 4;
+  TARGET r;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{.	sar{M op.mode}	${i Log2 (c.val)}, {p r,op.mode} };
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedDiv
+			    Content  SimpleVariable.src
+			    Constant.c;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) AND
+	  SignedTable [op.mode] AND
+	  IsPowerOfTwo (c.val) AND (Log2(c.val) # 0) };
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	sar{M op.mode}	${i Log2(c.val)}, {m dest.base}
+	};
+
+RULE	FixedDiv.op
+	    Content  SimpleVariable.src1
+	    Content  SimpleVariable.src2 -> Constant.c;
+  COND	{ EqualMemAdr (src1.base, src2.base) AND
+	  EqualMemAdr (src1.index, src2.index) }
+  EVAL	{ c.val := 1;
+	  c.mode := op.mode; }
+
+RULE	FixedDiv.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rax>;
+  COND { op.mode = SignedQuad };
+  COST 14;
+  TARGET r1;
+  CHANGE <rdx>;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	cqo
+.	idivq	{p r2,op.mode}
+	};
+
+RULE	FixedDiv.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rax>;
+  COND { op.mode = SignedLong };
+  COST 14;
+  TARGET r1;
+  CHANGE <rdx>;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	cdq
+.	idiv{M op.mode}	{p r2,op.mode}
+	};
+
+RULE	FixedDiv.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rax>;
+  COND { (op.mode = UnsignedQuad)
+    OR (op.mode = UnsignedLong) OR (op.mode = UnsignedWord) };
+  COST 14;
+  TARGET r1;
+  CHANGE <rdx>;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	xor{M op.mode}	{p Regrdx,op.mode},{p Regrdx,op.mode}
+.	div{M op.mode}	{p r2,op.mode}
+	};
+
+RULE	FixedDiv.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rax>;
+  COND { op.mode = SignedWord };
+  COST 14;
+  TARGET r1;
+  CHANGE <rdx>;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	cwd
+.	idiv{M op.mode}	{p r2,op.mode}
+	};
+
+RULE	FixedMod	Constant.a Constant.b	-> Constant.c;
+  EVAL { IF b.val = 0 THEN ERROR ("MOD by 0", CurPos);
+		      ELSE c.val := a.val MOD b.val END;
+	  c.mode := a.mode; }
+
+RULE	FixedMod.op	reg.r Constant.c	-> reg.res;
+  COND { IsPowerOfTwo (c.val) AND (NOT SignedTable[op.mode]) };
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{.	and{M op.mode}	${i c.val-1}, {p r,op.mode} };
+
+RULE	Assign.op	SimpleVariable.dest
+			FixedMod
+			    Content  SimpleVariable.src
+			    Constant.c;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) AND
+	  IsPowerOfTwo (c.val) AND (NOT SignedTable[op.mode]) };
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	and{M op.mode}	${i c.val-1}, {m dest.base}
+	};
+
+RULE	FixedMod.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rdx>;
+  COND { op.mode = SignedQuad };
+  COST 14;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	cqo
+.	idivq	{p r2,op.mode}
+	};
+
+RULE	FixedMod.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rdx>;
+  COND { op.mode = SignedLong };
+  COST 14;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	cdq
+.	idiv{M op.mode}	{p r2,op.mode}
+	};
+
+RULE	FixedMod.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rdx>;
+  COND { (op.mode = UnsignedQuad)
+    OR (op.mode = UnsignedLong) OR (op.mode = UnsignedWord) };
+  COST 14;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	xor{M op.mode}	{p res,op.mode},{p res,op.mode}
+.	div{M op.mode}	{p r2,op.mode}
+	};
+
+RULE	FixedMod.op
+	  reg.r1 <rax> reg.r2 <rbx,rcx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rsp,rbp>
+    -> reg.res <rdx>;
+  COND { op.mode = SignedWord };
+  COST 14;
+  EVAL	{ res.mode := op.mode; }
+  EMIT	{
+.	cwd
+.	idiv{M op.mode}	{p r2,op.mode}
+	};
+
+
+(* -------------------------------------------------------------------------
+   F L O A T I N G   P O I N T   A R I T H M E T I C   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE	FloatNegate.op	freg.fr	<st>			-> freg <st>;
+  COST 24;
+  TARGET fr;
+  EMIT	{.	fchs };
+
+RULE	FloatPlus.op	freg.fr <st> CMem		-> freg <st>;
+  COST 30;
+  TARGET fr;
+  EMIT	{.	fadd{M op.mode}	{m CMem.am} };
+
+RULE	FloatPlus.op	freg.fr <st> fstack.b		-> freg <st>;
+  COST 30;
+  TARGET fr;
+  EMIT	{ FloatOperation ('fadd'); };
+
+RULE	FloatMinus.op	freg.fr <st> CMem		-> freg <st>;
+  COST 30;
+  TARGET fr;
+  EMIT	{.	fsub{M op.mode}	{m CMem.am} };
+
+RULE	FloatMinus.op	CMem freg.fr <st>		-> freg <st>;
+  COST 30;
+  TARGET fr;
+  EMIT	{.	fsubr{M op.mode}	{m CMem.am} };
+
+RULE	FloatMinus.op	fstack.b freg.fr <st>		-> freg <st>;
+  COST 30;
+  TARGET fr;
+  EMIT	{ FloatOperation ('fsubr'); };
+
+RULE	FloatMinus.op	freg.fr <st> fstack.b		-> freg <st>;
+  COST 30;
+  TARGET fr;
+  EMIT	{ FloatOperation ('fsub'); };
+
+RULE	FloatMult.op	freg.fr <st> CMem		-> freg <st>;
+  COST 40;
+  TARGET fr;
+  EMIT	{.	fmul{M op.mode}	{m CMem.am} };
+
+RULE	FloatMult.op	freg.fr <st> fstack.b		-> freg <st>;
+  COST 40;
+  TARGET fr;
+  EMIT	{ FloatOperation ('fmul'); };
+
+RULE	FloatDiv.op	freg.fr <st> CMem		-> freg <st>;
+  COST 90;
+  TARGET fr;
+  EMIT	{.	fdiv{M op.mode}	{m CMem.am} };
+
+RULE	FloatDiv.op	CMem freg.fr <st>		-> freg <st>;
+  COST 90;
+  TARGET fr;
+  EMIT	{.	fdivr{M op.mode}	{m CMem.am} };
+
+RULE	FloatDiv.op	fstack.b reg.fr <st>		-> freg <st>;
+  COST 90;
+  TARGET fr;
+  EMIT	{ FloatOperation ('fdiv'); };
+
+RULE	FloatDiv.op	freg.fr <st> fstack.b		-> freg <st>;
+  COST 90;
+  TARGET fr;
+  EMIT	{ FloatOperation ('fdivr'); };
+
+RULE	FloatAbs.op	freg.fr	<st>			-> freg <st>;
+  COST 22;
+  TARGET fr;
+  EMIT	{.	fabs };
+
+(* -------------------------------------------------------------------------
+   S E T   A R I T H M E T I C   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE    SetUnion	(reg.r RegOrCMemOrIm.o) -> reg.res;
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{.	orl	{a o.am}, {p r,UnsignedLong} };
+
+RULE	Assign.op	SimpleVariable.dest
+			SetUnion
+			    Content  SimpleVariable.src
+			    RegOrIm.o;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) }
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	orl	{a o.am},{m dest.base}
+	};
+
+RULE    SetDifference	(RegOrCMemOrIm.o1 reg.o2) -> reg.res;
+  COST 4;
+  TARGET o2;
+  EVAL	{ res.mode := o2.mode; }
+  EMIT	{
+.	notl	{p o2,UnsignedLong}
+.	andl	{a o1.am}, {p o2,UnsignedLong}
+	};
+
+RULE    SetDifference	(reg.o1 Constant.c) -> reg.res;
+  COST 2;
+  TARGET o1;
+  EVAL	{ res.mode := o1.mode; }
+  EMIT	{
+.	andl	${i INTEGER(BITSET(-1) - BITSET(c.val))}, {p o1,UnsignedLong}
+	};
+
+RULE	Assign.op	SimpleVariable.dest
+			SetDifference
+			    Content  SimpleVariable.src
+			    reg.o;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) }
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	notl	{p o,UnsignedLong}
+.	andl	{p o,UnsignedLong},{m dest.base}
+	};
+
+RULE	Assign.op	SimpleVariable.dest
+			SetDifference
+			    Content  SimpleVariable.src
+			    Constant.c;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) }
+  COST 3;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	andl	${i INTEGER(BITSET(-1) - BITSET(c.val))},{m dest.base}
+	};
+
+RULE    SetIntersection	(reg.r RegOrCMemOrIm.o) -> reg.res;
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{.	andl	{a o.am}, {p r,UnsignedLong} };
+
+RULE	Assign.op	SimpleVariable.dest
+			SetIntersection
+			    Content  SimpleVariable.src
+			    RegOrIm.o;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) }
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	andl	{a o.am},{m dest.base}
+	};
+
+RULE    SetSymDifference	(reg.r RegOrCMemOrIm.o) -> reg.res;
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{.	xorl	{a o.am}, {p r,UnsignedLong} };
+
+RULE	Assign.op	SimpleVariable.dest
+			SetSymDifference
+			    Content  SimpleVariable.src
+			    RegOrIm.o;
+  COND	{ EqualMemAdr (src.base, dest.base) AND
+	  EqualMemAdr (src.index, dest.index) }
+  COST 5;
+  SCRATCH s <rax..r15>;
+  EMIT	{
+	EmitIndex (dest.base, dest.index, s);
+.	xorl	{a o.am},{m dest.base}
+	};
+
+ROUTINE SetPlusSingle
+  { Coerce (Atmode, UnsignedLong, op2, op2);
+    SetPlusSingleL (op1, op2, result); };
+
+RULE	SetPlusSingleL	reg.r Constant.c	-> reg.res;
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{.	orl	${i PowerTable[c.val]}, {p r,UnsignedLong} };
+
+RULE	SetPlusSingleL	(reg.r RegOrIm.o) -> reg.res;
+  COST 6;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{.	btsl	{a o.am}, {p r,UnsignedLong} };
+
+RULE	SetPlusRange	reg.r Constant.lwb Constant.upb	-> reg.res;
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{.	orl	${i PowerTable[upb.val+1]-PowerTable[lwb.val]},{p r,UnsignedLong} }
+
+RULE	SetPlusRange.op
+	  reg.r <rax,rbx,rdx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15> 
+    RegOrCMemOrIm.lwb  reg.upb <rcx>
+		-> reg.res <rax,rbx,rdx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15>;
+  COST 25;
+  TARGET r;
+  SCRATCH s <rax,rbx,rdx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15>;
+  EVAL  { res.mode := r.mode; }
+  EMIT	{ GetLabel(lab);
+.	sub{M op.LwbMode}	{a lwb.am},{p Regrcx,op.LwbMode}
+.	jl	{l lab}
+.	incb	%cl
+.	movl	$-1,{p s,UnsignedLong}
+.	shll	%cl,{p s,UnsignedLong}
+.	notl	{p s,UnsignedLong}
+.	mov{M op.LwbMode}	{a lwb.am},{p Regrcx,op.LwbMode}
+.	shll	%cl,{p s,UnsignedLong}
+.	orl	{p s,UnsignedLong},{p r,UnsignedLong}
+.{l lab}:
+       };
+
+(* -------------------------------------------------------------------------
+   C O N V E R S I O N S   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE	Cap	reg.r				-> reg.res;
+  COST 4;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{ GetLabel(lab);
+.	cmpb	${i ORD('a')},{b r}
+.	jl	{l lab}
+.	cmpb	${i ORD('z')},{b r}
+.	jg	{l lab}
+.	subb	${i ORD('a') - ORD('A')},{b r}
+.{l lab}:
+	}
+
+RULE FloatMode Constant -> FloatConstant;
+  EVAL { FloatConstant.mode := FloatShort;
+	  FloatConstant.val  := FLOAT(CARDINAL(Constant.val)); }
+
+ROUTINE Float
+  { FloatMode(UnsignedLong, op1, result); };
+
+RULE FloatMode.op reg -> freg <st>;
+  COST 64;
+  EMIT	{
+	GetLabel(lab);
+	PushFStack;
+	CASE op.mode OF
+	| SignedQuad:
+.	subq	$8,%rsp
+.	movq	{*reg},(%rsp)
+.	fildll	(%rsp)
+.	addq	$8,%rsp
+	| UnsignedQuad:
+.	subq	$8,%rsp
+.	movq	{*reg},(%rsp)
+.	fildll	(%rsp)
+.	addq	$8,%rsp
+.	testq	{*reg},{*reg}
+.	jns	{l lab}
+      AssString('	faddl	');
+      AssRtSymb('TwoExp64_');
+      AssString ('(%rip)');
+      AssLn;
+.{l lab}:
+	| SignedLong:
+.	subq	$8,%rsp
+.	movl	{p reg,SignedLong},(%rsp)
+.	fildl	(%rsp)
+.	addq	$8,%rsp
+	ELSE
+.	subq	$8,%rsp
+.	movl	{p reg,UnsignedLong},(%rsp)
+.	fildl	(%rsp)
+.	addq	$8,%rsp
+.	cmpl	$0x7fffffff,{p reg,UnsignedLong}
+.	jbe	{l lab}
+  AssString('  faddl  ');
+  AssRtSymb('TwoExp32_');
+  AssString('(%rip)');
+  AssLn;
+.{l lab}:
+	END;
+	};
+
+RULE	FloatMode.op	CMem -> freg <st>;
+  COST 60;
+  EMIT	{
+	GetLabel(lab);
+	PushFStack;
+	CASE op.mode OF
+	| SignedQuad:
+.	fildll	{m CMem.am}
+	| UnsignedQuad:
+.	fildll	{m CMem.am}
+.	cmpq	$0,{m CMem.am}
+.	jge	{l lab}
+  AssString('  faddl  ');
+  AssRtSymb('TwoExp64_');
+  AssString('(%rip)');
+  AssLn;
+.{l lab}:
+	| SignedLong:
+.	fildl	{m CMem.am}
+	ELSE
+.	fildl	{m CMem.am}
+.	cmpl	$0x7fffffff,{m CMem.am}
+.	jbe	{l lab}
+      AssString('	faddl	');
+      AssRtSymb('TwoExp32_');
+      AssString('(%rip)');
+      AssLn; 
+.{l lab}:
+	END;
+	};
+
+RULE	Trunc.op	FloatConstant		-> Constant;
+  COND	{ (FloatConstant.val <= FloatMaxCardinal) AND
+	  (FloatConstant.val >= LFLOAT(MIN(CARDINAL))) }
+  EVAL	{ Constant.mode := UnsignedLong;
+	  r := FloatConstant.val;
+	  Constant.val  := INTEGER(TRUNC(r)); }
+
+RULE	Trunc.op	freg <st>			-> reg;
+  COST 94;
+  CHANGE <rax>;
+  EVAL	{ reg.mode := op.resultmode; }
+  EMIT	{
+	GetLabel(lab);
+	IF op.resultmode = SignedQuad THEN
+.	subq	$8,%rsp
+	CheckRoundMode2 (RndZero, RndNegInf);
+.	fistpll	(%rsp)
+.	movq	(%rsp),{*reg}
+.	addq	$8,%rsp
+	ELSIF op.resultmode = UnsignedQuad THEN
+    AssString('	fcoml	');
+    AssRtSymb ('TwoExp63_');
+    AssString ('(%rip)');
+    AssLn;
+.	fstsw	%ax
+.	sahf
+.	jb	{l lab}
+    AssString('	fsubl	');
+    AssRtSymb('TwoExp64_');
+    AssString ('(%rip)');
+    AssLn;
+.{l lab}:
+.	subq	$8,%rsp
+	CheckRoundMode2 (RndZero, RndNegInf);
+.	fistpll	(%rsp)
+.	movq	(%rsp),{*reg}
+.	addq	$8,%rsp
+	ELSIF op.resultmode = SignedLong THEN
+.	subq	$8,%rsp
+	CheckRoundMode2 (RndZero, RndNegInf);
+.	fistpl	(%rsp)
+.	movl	(%rsp),{p reg,SignedLong}
+.	addq	$8,%rsp
+	ELSE
+    AssString('  fcoml  ');
+    AssRtSymb('TwoExp31_');
+    AssString ('(%rip)');
+    AssLn;
+.	fstsw	%ax
+.	sahf
+.	jb	{l lab}
+    AssString('  fsubl  ');
+    AssRtSymb ('TwoExp32_');
+    AssString ('(%rip)');
+    AssLn;
+.{l lab}:
+.	subq	$8,%rsp
+	CheckRoundMode2 (RndZero, RndNegInf);
+.	fistpl	(%rsp)
+.	movl	(%rsp),{p reg,UnsignedLong}
+.	addq	$8,%rsp
+	END;
+	PopFStack;
+	};
+
+RULE	Assign	mem	Trunc.op	freg <st>;
+  COST 90;
+  CHANGE <rax>;
+  EMIT	{
+	GetLabel(lab);
+	IF op.resultmode = SignedQuad THEN
+	CheckRoundMode2 (RndZero, RndNegInf);
+.	fistpll	{m mem.am}
+	ELSIF op.resultmode = UnsignedQuad THEN
+    AssString('	fcoml	');
+    AssRtSymb('TwoExp63_');
+    AssString ('(%rip)');
+    AssLn;
+.	fstsw	%ax
+.	sahf
+.	jb	{l lab}
+    AssString('  fsubl	');
+    AssRtSymb('TwoExp64_');
+    AssString ('(%rip)');
+    AssLn;
+.{l lab}:
+	CheckRoundMode2 (RndZero, RndNegInf);
+.	fistpll	{m mem.am}
+	ELSIF op.resultmode = SignedLong THEN
+	CheckRoundMode2 (RndZero, RndNegInf);
+.	fistpl	{m mem.am}
+	ELSE
+    AssString('  fcoml  ');
+    AssRtSymb('TwoExp31_');
+    AssString('(%rip)');
+    AssLn;
+.	fstsw	%ax
+.	sahf
+.	jb	{l lab}
+    AssString('  fsubl  ');
+    AssRtSymb('TwoExp32_');
+    AssString ('(%rip)');
+    AssLn;
+.{l lab}:
+	CheckRoundMode2 (RndZero, RndNegInf);
+.	fistpl	{m mem.am}
+	END;
+	PopFStack;
+	};
+
+ROUTINE Adr
+     { result := op1 };
+
+RULE	Coerce.op Constant.a			-> Constant.b;
+  COND	{ (op.premode < FloatShort) AND (op.postmode < FloatShort) };
+  EVAL	{ b.val := a.val;
+	  b.mode := op.postmode; };
+
+RULE	Coerce.op SymPlusOffset.a		-> SymPlusOffset.b;
+  COND	{ (op.premode < FloatShort) AND (op.postmode < FloatShort) AND
+	  (SizeTable[op.premode] >= SizeTable[op.postmode]) };
+  EVAL	{ b.offset	:= a.offset; }
+  EMIT	{ b.symbol	:= a.symbol; };
+
+RULE	Coerce.op RegPlusSymPlusOffset.a	-> RegPlusSymPlusOffset.b;
+  COND	{ (op.premode < FloatShort) AND (op.postmode < FloatShort) AND
+	  (SizeTable[op.premode] >= SizeTable[op.postmode]) };
+  EVAL	{ b.offset	:= a.offset; }
+  EMIT	{ b.base	:= a.base;
+	  b.symbol	:= a.symbol; };
+
+RULE	Coerce.op OffsetPlusIndexMultFaktor.a -> OffsetPlusIndexMultFaktor.b;
+  COND	{ (op.premode < FloatShort) AND (op.postmode < FloatShort) AND
+	  (SizeTable[op.premode] >= SizeTable[op.postmode]) };
+  EVAL	{ b.offset	:= a.offset;
+	  b.faktor	:= a.faktor; }
+  EMIT	{ b.index	:= a.index; }
+
+RULE	Coerce.op mem.a				-> mem.b;
+  COND	{ (op.premode < FloatShort) AND (op.postmode < FloatShort) AND
+	  (SizeTable[op.premode] >= SizeTable[op.postmode]) };
+  EVAL	{ b.offset	:= a.offset;
+	  b.faktor	:= a.faktor; }
+  EMIT	{ b.am.offset	:= a.am.offset;
+	  b.am.faktor	:= a.am.faktor;
+	  b.am.base	:= a.am.base;
+	  b.am.index	:= a.am.index;
+	  b.am.symbol	:= a.am.symbol; };
+
+RULE	Coerce.op CMem.a			-> CMem.b;
+  COND	{ (SizeTable[op.premode] = SizeTable[op.postmode]) };
+  EVAL	{ b.mode	:= op.postmode; }
+  EMIT	{ b.am.offset	:= a.am.offset;
+	  b.am.faktor	:= a.am.faktor;
+	  b.am.base	:= a.am.base;
+	  b.am.index	:= a.am.index;
+	  b.am.symbol	:= a.am.symbol; };
+
+RULE	Coerce.op RegOrCMem.o			-> reg.b;
+  COND	{ (op.premode < FloatShort) AND (op.postmode < FloatShort) AND
+	  (SizeTable[op.premode] < SizeTable[op.postmode]) };
+  COST 3;
+  EVAL	{ b.mode := op.postmode }
+  EMIT	{
+	IF SignedTable[op.premode] AND SignedTable[op.postmode] THEN
+.	movs{M o.mode}{M op.postmode}	{a o.am},{p b,op.postmode}
+	ELSE
+	  IF (SizeTable[op.premode] = 4) AND (SizeTable[op.postmode] = 8) THEN
+.	movl	{a o.am},{p b,UnsignedLong}
+	  ELSE
+.	movz{M o.mode}{M op.postmode}	{a o.am},{p b,op.postmode}
+	  END;
+	END;
+	};
+
+RULE	Coerce.op reg.a				-> reg.b;
+  COND	{ (a.mode < FloatShort) AND (op.postmode < FloatShort) AND
+	  (SizeTable[a.mode] >= SizeTable[op.postmode]) };
+  EVAL	{ b.mode := op.postmode; }
+  TARGET a;
+
+RULE	Coerce.op Constant.a			-> FloatConstant.b;
+  COND	{ (op.premode < FloatShort) AND (op.postmode >= FloatShort) };
+  EVAL	{ b.val := REAL(a.val);
+	  b.mode := op.postmode; }
+
+RULE	Coerce.op FloatConstant.a		-> FloatConstant.b;
+  COND	{ (op.premode = FloatShort) AND (op.postmode = FloatLong) };
+  EVAL	{ b.val := a.val;
+	  b.mode := op.postmode; }
+
+RULE	Coerce.op	freg.fr	<st>		-> freg;
+  COND	{ (op.premode >= FloatShort) AND (op.postmode >= FloatShort) };
+  TARGET fr;
+
+RULE	Coerce.op	freg.fr	<st>		-> CMem.b;
+  (* no conversion, just type transfer *)
+  COND	{ (op.premode = FloatShort) AND (op.postmode < FloatShort) };
+  COST 45;
+  EVAL	{ b.mode := op.postmode; }
+  EMIT	{
+	DeclareTransferTempo;
+	b.am.offset	:= TransferTempo;
+	b.am.faktor	:= 0;
+	b.am.base	:= Regrbp;
+	b.am.index	:= RegNil;
+	b.am.symbol	:= NullSymb;
+.	fstp{M op.premode}	{m b.am}
+	PopFStack;
+	}
+
+RULE	Coerce.op	RegOrIm.o			-> CMem.b;
+  (* no conversion, just type transfer *)
+  COND	{ (op.premode < FloatShort) AND (op.postmode = FloatShort) };
+  COST 2;
+  EVAL	{ b.mode := op.postmode; }
+  EMIT	{
+	DeclareTransferTempo;
+	b.am.offset	:= TransferTempo;
+	b.am.faktor	:= 0;
+	b.am.base	:= Regrbp;
+	b.am.index	:= RegNil;
+	b.am.symbol	:= NullSymb;
+.	mov{M op.premode}	{a o.am},{m b.am}
+	};
+
+(* -------------------------------------------------------------------------
+   C H E C K S   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+ROUTINE Check
+     { IF SizeTable[AtIndexMode] = 1
+	 THEN Coerce (AtIndexMode, SignedLong, op1, op1);
+	      AtIndexMode := SignedLong;
+       END;
+       CheckL (AtIndexMode, AtLwbMode, AtUpbMode, AtCheckLwb, AtCheckUpb,
+	       op1, op2, op3, result);
+     };
+
+RULE	CheckL.op	reg.r Constant.lwb Constant.upb	-> reg.res;
+  COND	{ (lwb.val = 0) AND (upb.val = -1) }
+  EVAL	{ res.mode := r.mode; }
+  TARGET r;
+
+RULE	CheckL.op   reg.r RegOrCMemOrIm.lwb RegOrCMemOrIm.upb	-> reg.res;
+  COND { (op.LwbMode < FloatShort) AND (op.UpbMode < FloatShort) };
+  COST 20;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{
+	GetLabel(lab);
+	GetLabel(lab2);
+	IF op.CheckLwb THEN
+.	cmp{M op.LwbMode}	{a lwb.am},{p r,op.LwbMode}
+.	j{s RelationTable[RelLess][SignedTable[op.LwbMode]]}	{l lab2}
+	END;
+	IF op.CheckUpb THEN
+.	cmp{M op.UpbMode}	{a upb.am},{p r,op.UpbMode}
+.	j{s RelationTable[RelLessOrEqual][SignedTable[op.UpbMode]]}	{l lab}
+	ELSE
+.	jmp	{l lab}
+	END;
+.{l lab2}:
+  AssString ('  call  '); AssRtSymb ('BoundErr_'); AssLn;
+.{l lab}:
+	};
+
+RULE	CheckL.op	freg.a CMem.lwb CMem.upb	-> freg;
+  COND { op.IndexMode >= FloatShort }
+  COST 50;
+  TARGET a;
+  CHANGE <rax>;
+  EMIT  {
+	GetLabel(lab);
+	GetLabel(lab2);
+	IF op.CheckLwb THEN
+.	fcom{M op.LwbMode}	{m lwb.am}
+.	fstsw	%ax
+.	sahf
+.	jb	{l lab2}
+	END;
+	IF op.CheckUpb THEN
+.	fcom{M op.UpbMode}	{m upb.am}
+.	fstsw	%ax
+.	sahf
+.	jbe	{l lab}
+	ELSE
+.	jmp	{l lab}
+	END;
+.{l lab2}:
+  AssString ('  call  '); AssRtSymb ('BoundErr_'); AssLn;
+.{l lab}:
+	};
+
+(* -------------------------------------------------------------------------
+   C O M P A R I S O N S   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE	FixedCompare.op	reg.o1 RegOrCMemOrIm.o2		-> reg.res <rax..r15>;
+  COST 6;
+  EVAL	{ res.mode := UnsignedByte; }
+  EMIT	{
+.	cmp{M op.mode}	{a o2.am},{p o1,op.mode}
+.	set{s RelationTable[op.rel][SignedTable[op.mode]]}	{b res}
+	};
+
+RULE	FixedCompare.op	CMem.o1 RegOrIm.o2		-> reg.res <rax..r15>;
+  COST 6;
+  EVAL	{ res.mode := UnsignedByte; }
+  EMIT	{
+.	cmp{M op.mode}	{a o2.am},{m o1.am}
+.	set{s RelationTable[op.rel][SignedTable[op.mode]]}	{b res}
+	};
+
+RULE	FixedCompare.op	Constant.o1 RegOrCMem.o2	-> reg.res <rax..r15>;
+  COST 6;
+  EVAL	{ res.mode := UnsignedByte; }
+  EMIT	{
+.	cmp{M op.mode}	${i o1.val},{a o2.am}
+.	set{s RelationTable[Reverse[op.rel]][SignedTable[op.mode]]}	{b res}
+	};
+
+RULE	FloatCompare.op	freg <st> CMem
+  -> reg.r <rbx,rcx,rdx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15>;
+  COST 48;
+  CHANGE <rax>;
+  EVAL	{ r.mode := UnsignedByte; }
+  EMIT	{
+.	fcomp{M CMem.mode}	{m CMem.am}
+.	fstsw	%ax
+.	sahf
+.	set{s RelationTable[op.rel][SignedTable[op.mode]]}	{b r}
+	PopFStack;
+	}
+
+RULE	FloatCompare.op	CMem freg <st>
+  -> reg.r <rbx,rcx,rdx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15>;
+  COST 48;
+  CHANGE <rax>;
+  EVAL	{ r.mode := UnsignedByte; }
+  EMIT	{
+.	fcomp{M CMem.mode}	{m CMem.am}
+.	fstsw	%ax
+.	sahf
+.	set{s RelationTable[Reverse[op.rel]][SignedTable[op.mode]]}	{b r}
+	PopFStack;
+	}
+
+RULE	FloatCompare.op	fstack freg <st>
+  -> reg.r <rbx,rcx,rdx,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15>;
+  COST 48;
+  CHANGE <rax>;
+  EVAL	{ r.mode := UnsignedByte; }
+  EMIT	{
+	INC (FStackStart);
+	IF FStackTempo[FStackStart] # NoTempo THEN
+.	fcompl	{i FStackTempo[FStackStart]}(%rbp)
+	  DEC (CurFStackSize);
+	ELSE
+.	fcompp
+	  DEC (CurFStackSize, 2);
+	END;
+.	fstsw	%ax
+.	sahf
+.	set{s RelationTable[Reverse[op.rel]][SignedTable[op.mode]]}	{b r}
+	};
+
+RULE	SetCompare.op	reg.r RegOrCMemOrIm.o		-> reg.res <rax..r15>;
+  COND { op.rel <= RelUnequal };
+  COST 8;
+  EVAL	{ res.mode := UnsignedByte; }
+  EMIT	{
+.	cmpl	{a o.am},{p r,UnsignedLong}
+.	set{s RelationTable[op.rel][FALSE]}	{b res}
+	};
+
+RULE	SetCompare.op	reg.r RegOrCMemOrIm.o		-> reg.res <rax..r15>;
+  COND { op.rel > RelUnequal };
+  COST 10;
+  SCRATCH t <rax..r15>;
+  EVAL	{ res.mode := UnsignedByte; }
+  EMIT  {
+.	movl	{p r,UnsignedLong},{p t,UnsignedLong}
+	CASE op.rel OF
+	| RelLess:
+.	orl	{a o.am},{p t,UnsignedLong}
+	op.rel := RelUnequal;
+	| RelLessOrEqual:
+.	andl	{a o.am},{p t,UnsignedLong}
+	op.rel := RelEqual;
+	| RelGreater:
+.	andl	{a o.am},{p t,UnsignedLong}
+	op.rel := RelUnequal;
+	| RelGreaterOrEqual:
+.	orl	{a o.am},{p t,UnsignedLong}
+	op.rel := RelEqual;
+	END;
+.	cmpl	{p t,UnsignedLong},{p r,UnsignedLong}
+.	set{s RelationTable[op.rel][FALSE]}	{b res}
+	};
+
+ROUTINE PointerCompare
+     { FixedCompare (UnsignedQuad, Atrel, op1, op2, result)};
+
+ROUTINE TestMembership
+     { Coerce (AtElemMode, UnsignedLong, op1, op1);
+       TestMembershipL (UnsignedLong, Atcond, op1, op2, result); };
+
+RULE	TestMembershipL.op RegOrIm.e RegOrCMem.set	-> reg <rax..r15>;
+  COST 7;
+  EVAL  { reg.mode := UnsignedByte; }
+  EMIT	{
+.	btl	{a e.am},{a set.am}
+	IF op.cond THEN
+.	setb	{b reg}
+	ELSE
+.	setnb	{b reg}
+	END;
+	};
+
+RULE	TestOdd.op	reg.r		-> reg.res;
+  COST 2;
+  TARGET r;
+  EVAL	{ res.mode := r.mode; }
+  EMIT	{
+.	and{M op.mode}	$1,{p r,op.mode}
+	IF NOT op.cond THEN
+.	xor{M op.mode}	$1,{p r,op.mode}
+	END;
+	};
+
+(* -------------------------------------------------------------------------
+   B R A N C H I N G   R U L E S
+   ------------------------------------------------------------------------- *)
+
+RULE	PlaceLabel.op;
+  COST 0;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.{l op.lab}:
+	};
+
+RULE	Goto.op;
+  COST 7;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	jmp	{l op.tar}
+	};
+
+RULE	SwitchL.op			reg;
+(* CASE-Verteiler *)
+  COST 12;
+  CHANGE <rax>;
+  EMIT	{
+	GetLabel (lab);
+.	.data
+.	.balign 8
+.{l lab}:
+	WHILE op.CaseLabels # NIL DO
+.	.quad	{l op.CaseLabels^.label}
+	  op.CaseLabels := op.CaseLabels^.next;
+	END;
+.	.text
+	CurRoundMode := RndUnknown;
+.	sub{M op.mode}	${i op.lwb},{p reg,op.mode}
+.	j{s RelationTable[RelLess][SignedTable[op.mode]]}	{l op.DefaultLabel}
+.	cmp{M op.mode}	${i op.upb - op.lwb},{p reg,op.mode}
+.	j{s RelationTable[RelGreater][SignedTable[op.mode]]}	{l op.DefaultLabel}
+.	movl	{p reg,UnsignedLong},{p reg,UnsignedLong}
+.	leaq	{l lab}(%rip),%rax
+.	jmp	*(%rax,{*reg},8)
+	};
+
+RULE	TestAndBranch.op		reg <rax..r15>;
+  COST 4;
+  EMIT	{
+	IF op.cond THEN k:=1 ELSE k:=0 END;
+	CurRoundMode := RndUnknown;
+.	cmpb	${i k},{b reg}
+.	je	{l op.tar}
+	};
+
+RULE	TestAndBranch.op		CMem;
+  COST 4;
+  EMIT	{
+	IF op.cond THEN k:=1 ELSE k:=0 END;
+	CurRoundMode := RndUnknown;
+.	cmpb	${i k},{m CMem.am}
+.	je	{l op.tar}
+	};
+
+RULE	FixedCompareAndBranch.op	reg.o1 RegOrCMemOrIm.o2;
+  COST 8;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	cmp{M op.mode}	{a o2.am},{p o1,op.mode}
+.	j{s RelationTable[op.rel][SignedTable[op.mode]]}	{l op.tar}
+	};
+
+RULE	FixedCompareAndBranch.op	CMem.o1 RegOrIm.o2;
+  COST 8;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	cmp{M op.mode}	{a o2.am},{m o1.am}
+.	j{s RelationTable[op.rel][SignedTable[op.mode]]}	{l op.tar}
+	};
+
+RULE	FixedCompareAndBranch.op	Constant.o1 RegOrCMem.o2;
+  COST 8;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	cmp{M op.mode}	${i o1.val},{a o2.am}
+.	j{s RelationTable[Reverse[op.rel]][SignedTable[op.mode]]}	{l op.tar}
+	};
+
+RULE	FloatCompareAndBranch.op	freg <st> CMem;
+  COST 51;
+  CHANGE <rax>;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	fcomp{M CMem.mode}	{m CMem.am}
+.	fstsw	%ax
+.	sahf
+.	j{s RelationTable[op.rel][SignedTable[op.mode]]}	{l op.tar}
+	PopFStack;
+	}
+
+RULE	FloatCompareAndBranch.op	CMem freg <st>;
+  COST 51;
+  CHANGE <rax>;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	fcomp{M CMem.mode}	{m CMem.am}
+.	fstsw	%ax
+.	sahf
+.	j{s RelationTable[Reverse[op.rel]][SignedTable[op.mode]]}	{l op.tar}
+	PopFStack;
+	}
+
+RULE	FloatCompareAndBranch.op	fstack freg <st>;
+  COST 51;
+  CHANGE <rax>;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+	INC (FStackStart);
+	IF FStackTempo[FStackStart] # NoTempo THEN
+.	fcompl	{i FStackTempo[FStackStart]}(%rbp)
+	  DEC (CurFStackSize);
+	ELSE
+.	fcompp
+	  DEC (CurFStackSize, 2);
+	END;
+.	fstsw	%ax
+.	sahf
+.	j{s RelationTable[Reverse[op.rel]][SignedTable[op.mode]]}	{l op.tar}
+	};
+
+RULE	SetCompareAndBranch.op	reg.r RegOrCMemOrIm.o;
+  COND { op.rel <= RelUnequal };
+  COST 9;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	cmpl	{a o.am},{p r,UnsignedLong}
+.	j{s RelationTable[op.rel][FALSE]}	{l op.tar}
+	};
+
+RULE	SetCompareAndBranch.op	reg.r RegOrCMemOrIm.o;
+  COND { op.rel > RelUnequal };
+  COST 11;
+  SCRATCH t <rax..r15>;
+  EMIT  {
+	CurRoundMode := RndUnknown;
+.	movl	{p r,UnsignedLong},{p t,UnsignedLong}
+	CASE op.rel OF
+	| RelLess:
+.	orl	{a o.am},{p t,UnsignedLong}
+	op.rel := RelUnequal;
+	| RelLessOrEqual:
+.	andl	{a o.am},{p t,UnsignedLong}
+	op.rel := RelEqual;
+	| RelGreater:
+.	andl	{a o.am},{p t,UnsignedLong}
+	op.rel := RelUnequal;
+	| RelGreaterOrEqual:
+.	orl	{a o.am},{p t,UnsignedLong}
+	op.rel := RelEqual;
+	END;
+.	cmpl	{p t,UnsignedLong},{p r,UnsignedLong}
+.	j{s RelationTable[op.rel][FALSE]}	{l op.tar}
+	};
+
+ROUTINE PointerCompareAndBranch
+     { FixedCompareAndBranch (UnsignedQuad, Atrel, Attar, op1, op2)};
+
+ROUTINE TestMembershipAndBranch
+     { Coerce (AtElemMode, UnsignedLong, op1, op1);
+       TestMembershipAndBranchL (UnsignedLong, Atcond, Attar, op1, op2); };
+
+RULE	TestMembershipAndBranchL.op RegOrIm.e RegOrCMem.set;
+  COST 10;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	btl	{a e.am},{a set.am}
+	IF op.cond THEN
+.	jc	{l op.tar}
+	ELSE
+.	jnc	{l op.tar}
+	END;
+	};
+
+RULE	TestOddAndBranch.op		reg.r;
+  COST 2;
+  EMIT	{
+  CurRoundMode := RndUnknown;
+.	and{M op.mode}	$1,{p r,op.mode}
+  IF NOT op.cond THEN
+.	xor{M op.mode}	$1,{p r,op.mode}
+  END;
+.	jnz	{l op.tar}
+  };
+
+(* -------------------------------------------------------------------------
+   O L D   I / F   P R O C E D U R E   C A L L   R U L E S
+   ------------------------------------------------------------------------- *)
+
+ROUTINE PreCall {
+  INC(CallLevel);
+  IF CallLevel > MaxCallLevel THEN
+    ERROR
+      ("Compilerlimit exceeded: Backend: nesting of PROCEDURE-calls to deep!", CurPos)
+  END; (* IF *)
+  CurParamOffset[CallLevel] := AtParamSize + ReservedParamFrameSize;
+  ParamSize[CallLevel] := AtParamSize;
+  callee := NIL;
+  Nil(arglist[CallLevel]);
+};
+
+ROUTINE PassValue {
+  IF SizeTable[Atmode] < 8 THEN
+    IF SignedTable[Atmode] THEN
+      Coerce(Atmode, SignedQuad, op1, op1);
+      Atmode := SignedQuad;
+    ELSE
+      Coerce(Atmode, UnsignedQuad, op1, op1);
+      Atmode := UnsignedQuad;
+    END (* IF *)
+  END; (* IF *)
+  Pass(Atmode, Atoffset,
+  arglist[CallLevel], op1, arglist[CallLevel]);
+  CurParamOffset[CallLevel] := Atoffset;
+};
+
+ROUTINE PassLongValue {
+  PassLong(Atsize, Atoffset, CurParamOffset[CallLevel] - Atoffset,
+    arglist[CallLevel], op1, arglist[CallLevel]);
+  CurParamOffset[CallLevel] := Atoffset;
+};
+
+ROUTINE PassOpenArrayValue {
+  PassValue(SignedQuad, Atoffset, op1)
+};
+
+ROUTINE PassStringValue {
+  PassLongValue (AtSourceLength, Atoffset, op1)
+};
+
+ROUTINE PassAddress {
+  PassValue (SignedQuad, Atoffset, op1)
+};
+
+ROUTINE Call {
+  callee := op1;
+};
+
+ROUTINE SysCall {
+  RTSCall(ParamSize[CallLevel], Atsysproc, arglist[CallLevel]);
+  callee := NIL;
+};
+
+ROUTINE FunctionResult {
+  FunctionCall
+    (ParamSize[CallLevel], Atmode, arglist[CallLevel], callee, result);
+  callee := NIL;
+};
+
+ROUTINE PostCall {
+  IF callee # NIL THEN
+    ProcedureCall(ParamSize[CallLevel], arglist[CallLevel], callee);
+  END; (* IF *)
+  DEC(CallLevel);
+};
+
+
+(* -------------------------------------------------------------------------
+   N E W   I / F   P R O C E D U R E   C A L L   R U L E S
+   ------------------------------------------------------------------------- *)
+
+RULE Nil -> arglist;
+
+RULE	Pass.op		arglist.tail RegOrCMemOrIm.b	-> arglist.res;
+  COND	{ SizeTable[op.mode] = 8 }
+  COST 2;
+  EMIT	{
+.	pushq	{a b.am}
+	};
+
+RULE	Pass.op		arglist.tail Constant.c		-> arglist.res;
+  COST 2;
+  EMIT	{
+.	pushq	${i c.val}
+	};
+
+RULE	Pass.op		arglist.tail CMem.b		-> arglist.res;
+  COND	{ op.mode = FloatLong }
+  COST 2;
+  EMIT	{
+.	pushq	{m b.am}
+	};
+
+RULE	Pass.op		arglist.tail freg <st>		-> arglist.res;
+  COND	{ op.mode >= FloatShort }
+  COST 47;
+  EMIT	{
+.	subq	$8,%rsp
+.	fstp{M op.mode}	(%rsp)
+	PopFStack;
+	};
+
+RULE	PassLong.op	arglist.tail mem.b		-> arglist.res;
+  COND	{ op.size <= 8 }
+  COST 2;
+  EMIT	{
+	IF op.space > 8 THEN
+.	subq	${i op.space - 8},%rsp
+	END;
+.	pushq	{m b.am}
+	};
+
+RULE	PassLong.op	arglist.tail reg <rsi>		-> arglist.res;
+  COST 20;
+  CHANGE <rcx, rdi>;
+  EMIT	{
+.	subq	${i op.space},%rsp
+.	movq	%rsp,%rdi
+.	movq	${i (op.size + 7) DIV 8},%rcx
+.	cld
+.	repz
+.	movsq
+	};
+
+RULE	ProcedureCall.op	arglist reg.adr;
+  COST 100;
+  CHANGE <rax, rbx, rcx, rdx, rsi, rdi, r8, r9, r10, r11>;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+.	call	*{*adr}
+	IF op.paramsize # 0 THEN
+.	addq	${i op.paramsize}, %rsp
+	END;
+	};
+
+RULE	ProcedureCall.op	arglist ProcedureConstant.pc;
+  COST 100;
+  CHANGE <rax, rbx, rcx, rdx, rsi, rdi, r8, r9, r10, r11>;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+	IF pc.index^.Number = CprocNumber THEN
+	  EmitCCallPopArgs (op.paramsize);
+	END;
+.	call	{l pc.index^.Entry}
+	IF (pc.index^.Number # CprocNumber) AND (op.paramsize # 0) THEN
+.	addq	${i op.paramsize}, %rsp
+	ELSIF (pc.index^.Number = CprocNumber) AND (op.paramsize > 48) THEN
+.	addq	${i op.paramsize - 48}, %rsp
+	END;
+	};
+
+RULE	FunctionCall.op		arglist reg.adr			-> reg <rax>;
+  COND { op.mode < FloatShort };
+  COST 100;
+  CHANGE <rax, rbx, rcx, rdx, rsi, rdi, r8, r9, r10, r11>;
+  EVAL	{ reg.mode := op.mode; }
+  EMIT	{
+	SpillFStack;
+	CurRoundMode := RndUnknown;
+.	call	*{*adr}
+	IF op.paramsize # 0 THEN
+.	addq	${i op.paramsize}, %rsp
+	END;
+	};
+
+RULE	FunctionCall.op		arglist ProcedureConstant.pc 	-> reg <rax>;
+  COND { op.mode < FloatShort };
+  COST 100;
+  CHANGE <rax, rbx, rcx, rdx, rsi, rdi, r8, r9, r10, r11>;
+  EVAL	{ reg.mode := op.mode; }
+  EMIT	{
+	SpillFStack;
+	CurRoundMode := RndUnknown;
+	IF pc.index^.Number = CprocNumber THEN
+	  EmitCCallPopArgs (op.paramsize);
+	END;
+.	call	{l pc.index^.Entry}
+	IF (pc.index^.Number # CprocNumber) AND (op.paramsize # 0) THEN
+.	addq	${i op.paramsize}, %rsp
+	ELSIF (pc.index^.Number = CprocNumber) AND (op.paramsize > 48) THEN
+.	addq	${i op.paramsize - 48}, %rsp
+	END;
+	};
+
+RULE	FunctionCall.op		arglist reg.adr			-> freg <st>;
+  COND { op.mode >= FloatShort };
+  COST 100;
+  CHANGE <rax, rbx, rcx, rdx, rsi, rdi, r8, r9, r10, r11>;
+  EMIT	{
+	SpillFStack;
+	CurRoundMode := RndUnknown;
+.	call	*{*adr}
+	IF op.paramsize # 0 THEN
+.	addq	${i op.paramsize}, %rsp
+	END;
+	PushFStack;
+	};
+
+RULE	FunctionCall.op		arglist ProcedureConstant.pc 	-> freg <st>;
+  COND { op.mode >= FloatShort };
+  COST 100;
+  CHANGE <rax, rbx, rcx, rdx, rsi, rdi, r8, r9, r10, r11>;
+  EMIT	{
+	SpillFStack;
+	CurRoundMode := RndUnknown;
+	IF pc.index^.Number = CprocNumber THEN
+	  EmitCCallPopArgs (op.paramsize);
+	END;
+.	call	{l pc.index^.Entry}
+	IF (pc.index^.Number # CprocNumber) AND (op.paramsize # 0) THEN
+.	addq	${i op.paramsize}, %rsp
+	ELSIF (pc.index^.Number = CprocNumber) AND (op.paramsize > 48) THEN
+.	addq	${i op.paramsize - 48}, %rsp
+	END;
+	IF pc.index^.Number = CprocNumber THEN
+.	subq	$8,%rsp
+	  IF op.mode = FloatShort THEN
+.	movss	%xmm0,(%rsp)
+.	flds	(%rsp)
+	  ELSE
+.	movsd	%xmm0,(%rsp)
+.	fldl	(%rsp)
+	  END;
+.	addq	$8,%rsp
+	END;
+	PushFStack;
+	};
+
+RULE	RTSCall.op		arglist;
+  COST 100;
+  CHANGE <rax, rbx, rcx, rdx, rsi, rdi, r8, r9, r10, r11>;
+  EMIT	{
+	CurRoundMode := RndUnknown;
+	CASE op.sysproc OF
+	      | SysProcHALT :
+    AssString ('  call  '); AssRtSymb ('exit_'); AssLn;
+
+	      | SysProcTransfer :
+    AssString ('  call  '); AssRtSymb ('Transfer_'); AssLn;
+
+	      | SysProcNewprocess :
+    AssString ('  call  '); AssRtSymb ('NewProcess_'); AssLn;
+
+	      | SysProcCaseError :
+    AssString ('  call  '); AssRtSymb ('CaseErr_'); AssLn;
+
+	      | SysProcReturnError :
+    AssString ('  call  '); AssRtSymb ('ReturnErr_'); AssLn;
+
+	END;
+	IF op.paramsize # 0 THEN
+.	addq	${i op.paramsize}, %rsp
+	END;
+	};
+
+(* -------------------------------------------------------------------------
+   M A T H L I B   P R O C E D U R E   C A L L   R U L E S
+   ------------------------------------------------------------------------- *)
+
+RULE	FunctionCall.op
+	  Pass	Nil	freg.f <st>
+	  ProcedureConstant.pc 		-> freg;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_sqrt') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_sqrtL') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_sqrt') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_sqrtL') }
+  COST 5;
+  TARGET f;
+  EMIT	{.	fsqrt}
+
+RULE	FunctionCall.op
+	  Pass	Nil	freg.f <st>
+	  ProcedureConstant.pc 		-> freg;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_exp') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_expL') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_exp') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_expL') }
+  COST 5;
+  TARGET f;
+  EMIT	{
+  AssString ('  fmull  '); AssRtSymb ('RealLog2e_'); AssString ('(%rip)'); AssLn;
+	PushFStack;
+.	fld	%st
+	CheckRoundMode (RndNearest);
+.	frndint
+	PushFStack;
+.	fld	%st
+.	fsubr	%st(2),%st
+.	f2xm1
+  AssString ('  fadds  '); AssRtSymb ('RealOne_'); AssString ('(%rip)'); AssLn;
+.	fscale
+.	fstp	%st(1)
+	PopFStack;
+.	fstp	%st(1)
+	PopFStack;
+	}
+
+RULE	FunctionCall.op
+	  Pass	loadln2	freg.f <st>
+	  ProcedureConstant.pc 		-> freg;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_ln') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_lnL') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_ln') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_lnL') }
+  COST 5;
+  TARGET f;
+  EMIT	{
+	IF CurFStackSize < 2 THEN
+    AssString ('  fldl  '); AssRtSymb ('RealLn2_'); AssString ('(%rip)'); AssLn;
+.	fxch	%st(1)
+	FStackTempo[FStackStart+1] := NoTempo;
+	INC (CurFStackSize);
+	END;
+.	fyl2x
+	PopFStack;
+	}
+
+RULE	Nil	-> loadln2;
+  COST 2;
+  EMIT	{
+	PushFStack;
+  AssString ('  fldl  '); AssRtSymb ('RealLn2_'); AssString ('(%rip)'); AssLn;
+	}
+
+RULE	FunctionCall.op
+	  Pass	Nil	freg.f <st>
+	  ProcedureConstant.pc 		-> freg;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_sin') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_sinL') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_sin') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_sinL') }
+  COST 5;
+  TARGET f;
+  EMIT	{.	fsin}
+
+RULE	FunctionCall.op
+	  Pass	Nil	freg.f <st>
+	  ProcedureConstant.pc 		-> freg;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_cos') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_cosL') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_cos') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_cosL') }
+  COST 5;
+  TARGET f;
+  EMIT	{.	fcos}
+
+RULE	FunctionCall.op
+	  Pass	Nil	freg.f <st>
+	  ProcedureConstant.pc 		-> freg;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_arctan') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_arctanL') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_arctan') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_arctanL') }
+  COST 5;
+  TARGET f;
+  EMIT	{
+	PushFStack;
+  AssString ('  flds  '); AssRtSymb ('RealOne_'); AssString ('(%rip)'); AssLn;
+.	fpatan
+	PopFStack;
+	}
+
+RULE	FunctionCall.op
+	  Pass	Nil	CMem
+	  ProcedureConstant.pc 		-> freg <st>;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_real') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_realL') OR
+	 StrEq (pc.index^.Entry^, '_LFLOAT') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_real') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_realL') OR
+	 StrEq (pc.index^.Entry^, 'LFLOAT') }
+  COST 5;
+  EMIT	{
+	PushFStack;
+.	fildl	{m CMem.am}
+	}
+
+RULE	FunctionCall.op
+	  Pass	Nil	reg
+	  ProcedureConstant.pc 		-> freg <st>;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_real') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_realL') OR
+	 StrEq (pc.index^.Entry^, '_LFLOAT') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_real') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_realL') OR
+	 StrEq (pc.index^.Entry^, 'LFLOAT') }
+  COST 10;
+  EMIT	{
+	PushFStack;
+.	subq	$8,%rsp
+.	movl	{p reg,SignedLong},(%rsp)
+.	fildl	(%rsp)
+.	addq	$8,%rsp
+	}
+
+RULE	FunctionCall.op
+	  Pass	Nil	Constant
+	  ProcedureConstant.pc 		-> FloatConstant;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_realL') OR
+	 StrEq (pc.index^.Entry^, '_LFLOAT') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_realL') OR
+	 StrEq (pc.index^.Entry^, 'LFLOAT') }
+  EVAL	{ FloatConstant.mode := FloatLong;
+	  FloatConstant.val  := LFLOAT(Constant.val); }
+
+RULE	FunctionCall.op
+	  Pass	Nil	Constant
+	  ProcedureConstant.pc 		-> FloatConstant;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_real') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_real') }
+  EVAL	{ FloatConstant.mode := FloatShort;
+	  FloatConstant.val  := real(Constant.val); }
+
+RULE	FunctionCall.op
+	  Pass	Nil	freg <st>
+	  ProcedureConstant.pc 		-> reg;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_entier') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_entierL') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_entier') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_entierL') }
+  COST 10;
+  EMIT	{
+.	subq	$8,%rsp
+	CheckRoundMode (RndNegInf);
+.	fistpl	(%rsp)
+.	movl	(%rsp),{p reg,SignedLong}
+.	addq	$8,%rsp
+	PopFStack;
+	}
+
+RULE	FunctionCall.op
+	  Pass	Nil	FloatConstant
+	  ProcedureConstant.pc 		-> Constant;
+  COND { (StrEq (pc.index^.Entry^, '_MathLib_entier') OR
+	  StrEq (pc.index^.Entry^, '_MathLib_entierL') OR
+	  StrEq (pc.index^.Entry^, 'MathLib_entier') OR
+	  StrEq (pc.index^.Entry^, 'MathLib_entierL')) AND
+	 (FloatConstant.val <= LFLOAT(MAX(INTEGER))) AND
+	 (FloatConstant.val >= LFLOAT(MIN(INTEGER))) }
+  EVAL	{ Constant.mode := SignedLong;
+	  Constant.val  := entierL (FloatConstant.val); }
+
+RULE	Assign
+	  mem
+	  FunctionCall.op
+	    Pass	Nil	freg <st>
+	    ProcedureConstant.pc;
+  COND { StrEq (pc.index^.Entry^, '_MathLib_entier') OR
+	 StrEq (pc.index^.Entry^, '_MathLib_entierL') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_entier') OR
+	 StrEq (pc.index^.Entry^, 'MathLib_entierL') }
+  COST 5;
+  EMIT	{
+	CheckRoundMode (RndNegInf);
+.	fistpl	{m mem.am}
+	PopFStack;
+	}
+
+RULE	FunctionCall.op
+	  Pass	Nil	freg <st>
+	  ProcedureConstant.pc 		-> reg;
+  COND { StrEq (pc.index^.Entry^, '_LTRUNC') OR
+	 StrEq (pc.index^.Entry^, 'LTRUNC') }
+  COST 10;
+  EMIT	{
+.	subq	$8,%rsp
+	CheckRoundMode (RndZero);
+.	fistpl	(%rsp)
+.	movl	(%rsp),{p reg,SignedLong}
+.	addq	$8,%rsp
+	PopFStack;
+	}
+
+RULE	FunctionCall.op
+	  Pass	Nil	FloatConstant
+	  ProcedureConstant.pc 		-> Constant;
+  COND { (StrEq (pc.index^.Entry^, '_LTRUNC') OR
+	  StrEq (pc.index^.Entry^, 'LTRUNC')) AND
+	 (FloatConstant.val <= LFLOAT(MAX(INTEGER))) AND
+	 (FloatConstant.val >= LFLOAT(MIN(INTEGER))) }
+  EVAL	{ Constant.mode := SignedLong;
+	  Constant.val  := LTRUNC(FloatConstant.val); }
+
+RULE	Assign
+	  mem
+	  FunctionCall.op
+	    Pass	Nil	freg <st>
+	    ProcedureConstant.pc;
+  COND { StrEq (pc.index^.Entry^, '_LTRUNC') OR
+	 StrEq (pc.index^.Entry^, 'LTRUNC') }
+  COST 5;
+  EMIT	{
+	CheckRoundMode (RndZero);
+.	fistpl	{m mem.am}
+	PopFStack;
+	}
+
+
+(* -------------------------------------------------------------------------
+   P R O C E D U R E   P R O L O G / E P I L O G   &   P A R A M   R U L E S
+   ------------------------------------------------------------------------- *)
+
+RULE	BeginProcedure.op;
+CHANGE	<rax..rsp>;
+EMIT	{
+   UndefOperand := IR.emptyExpression;
+   CurLevel := op.level;
+   CurFrameSize := 16 * ((ABS(op.FrameSize)+15) DIV 16);
+   CurRoundMode := RndUnknown;
+   IF CurLevel > MaxDisplay THEN
+      ERROR ('too many nested procedures', CurPos);
+      CurLevel := 0;
+   END;
+   CurFStackSize := 0;
+   FStackStart := MaxFloatTempo;
+   TransferTempo := NoTempo;
+
+   GetLabel (ProcLabel);
+.	.balign 16
+.{l op.index^.Entry}:
+.	pushq	%rbp
+.	movq	%rsp,%rbp
+.	subq	${l ProcLabel}, %rsp
+     IF SaveDisplay [CurLevel] THEN
+       AssString('  movq  ');
+       AssRtSymb('DISPLAY_');
+       AssString('+');
+       AssInt(8 * CurLevel);
+       AssString('(%rip),%rcx');
+       AssLn;
+.	movq	%rcx,-8(%rbp)
+       AssString('  movq  %rbp,');
+       AssRtSymb('DISPLAY_');
+       AssString('+');
+       AssInt(8 * CurLevel);
+       AssString('(%rip)');
+       AssLn
+     END; (* IF *)
+
+     IF Enabled (oCCall) THEN
+.	pushq	%rbx
+.	pushq	%r12
+.	pushq	%r13
+.	pushq	%r14
+.	pushq	%r15
+     END;
+
+     IF Kommentar THEN
+.	/* --------------------------------------------------------- */
+.	/* Level : {i CurLevel} */
+.	/* --------------------------------------------------------- */
+     END;
+	}
+
+RULE	CopyOpenArray.cp;
+  COST 20;
+  CHANGE <rcx,rsi,rdi>;
+  EMIT	{
+	IF Kommentar THEN
+.	/* Copy Open Array Begin */
+	END;
+   IF (cp.elemsize # ByteSize) AND ODD (cp.elemsize) THEN INC (cp.elemsize); END;
+.	movq	{i cp.HighOffset}(%rbp),%rcx
+.	incq	%rcx
+      IF cp.elemsize # ByteSize THEN
+	 IF IsPowerOfTwo (cp.elemsize) THEN
+.	shlq	${i Log2 (cp.elemsize)}, %rcx
+	 ELSE
+.	imulq	${i cp.elemsize},%rcx
+	 END
+      END;
+.	addq	$15,%rcx
+.	andq	$-16, %rcx
+.	subq	%rcx,%rsp
+.	movq	%esp,%rdi
+.	movq	{i cp.DataOffset}(%rbp),%rsi
+.	movq	%rdi,{i cp.DataOffset}(%rbp)
+.	shrq	$3,%rcx
+.	cld
+.	repz
+.	movsq
+	IF Kommentar THEN
+.	/* Copy Open Array End */
+	END;
+	};
+
+RULE	Return.re;
+  COST 20;
+  CHANGE <rax..rsp>;
+  EMIT	{
+	IF (CurFStackSize # 0) AND OK THEN
+.	ERROR: CurFStackSize # 0
+	AssClose;
+	CompilerError ("Something's going wrong in fp expression");
+	END;
+	CurRoundMode := RndUnknown;
+	IF SaveDisplay [CurLevel] THEN
+.	movq	-8(%rbp),%rcx
+    AssString('  movq  %rcx,');
+    AssRtSymb('DISPLAY_');
+    AssString('+');
+    AssInt(8 * CurLevel);
+    AssString('(%rip)');
+    AssLn
+	END; (* IF *)
+	IF Enabled (oCCall) THEN
+.	popq	%r15
+.	popq	%r14
+.	popq	%r13
+.	popq	%r12
+.	popq	%rbx
+	END;
+.	leave
+.	ret
+	};
+
+ROUTINE ReturnValue
+     {ReturnValueL (Atmode, op1);
+      Return (AtParamSize);};
+
+RULE	ReturnValueL	reg <rax>;
+  COND	{ ReturnValueL.mode < FloatShort };
+
+RULE	ReturnValueL	freg <st>;
+  COND	{ ReturnValueL.mode >= FloatShort };
+  EMIT	{
+	PopFStack;
+	}
+
+RULE	EndProcedure;
+EMIT	{
+	SaveDisplay [CurLevel] := FALSE;
+	CurFrameSize := 16 * ((ABS(CurFrameSize)+15) DIV 16);
+.	{l ProcLabel} = {i CurFrameSize}
+	}
+
+
+(* -------------------------------------------------------------------------
+   M O D U L E   E P I L O G U E   &   M I S C   R U L E S
+   ------------------------------------------------------------------------- *)
+
+
+RULE EndModule;
+EMIT {
+  AssClose;
+  IF OK (* no Errors *) THEN
+    StringAssign(cmd, 'cd ');
+    StringAppend2(cmd, LibraryDirectory, '; ');
+    StringAppend1(cmd, AssemblerScript);
+    IF Enabled(MachOption) THEN
+      StringAppend1(cmd,' -mach');
+    ELSIF Enabled(ElfOption) THEN
+      StringAppend1(cmd,' -elf');
+    END; (* IF *)
+    IF Enabled(DebugOption) THEN
+      StringAppend1(cmd,' -g');
+    END; (* IF *)
+    StringAppend2(cmd, ' ', ModName);
+    SystemCommand(cmd,ok);
+    IF NOT ok THEN
+      WriteString("Assembler terminated with error"); WriteLn;
+      exit(1);
+    END; (* IF *)
+  END; (* IF *)
+  IF NOT Enabled(oAssemblerListing) THEN
+    Erase(AsmListFileName,ok);
+  END; (* IF *)
+}
+
+
+RULE	Mark;
+  EMIT { CurPos.line := Mark.line; CurPos.col := Mark.col; }
+
+
+(* =========================================================================
+   I N S E R T S
+   ========================================================================= *)
+
+INSERTS
+
+(* IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII *)
+
+IpTypes    {
+IMPORT CgBase;
+FROM Strings	IMPORT	String;
+}
+
+IpGcgTypes {
+ MemAdr      = RECORD
+		  offset, faktor: LONGINT;
+		  base, index: Register;
+		  symbol: CgBase.RelSymb;
+	       END;
+ AdrModeMode = (Mconst, Mreg, Mmem);
+ AdrMode     = RECORD
+		  mode : CgBase.Mode;
+		  CASE kind : AdrModeMode OF
+		    Mconst : constant : LONGINT;
+		  | Mreg   : reg      : Register;
+		  | Mmem   : mem      : MemAdr;
+		  END
+	       END;
+}
+
+IpNtTypes {
+FROM IR	IMPORT	MemAdr, AdrMode, AdrModeMode;
+}
+
+IpIRConsStorage	{
+FROM GcgStorage IMPORT ALLOCATE;
+}
+
+IpIRCons   {
+
+(* ************************************************************************* *
+ * Attribute Types                                                           *
+ * ************************************************************************* *)
+
+TYPE
+
+   Operand            = ADDRESS;
+   DataOperand        = ADDRESS;
+   AddressOperand     = ADDRESS;
+   FloatOperand       = ADDRESS;
+   DataTempo          = CgBase.DataTempo;
+   AddressTempo       = CgBase.AddressTempo;
+   ModuleIndex        = CgBase.ModuleIndex;
+   ProcIndex          = CgBase.ProcIndex;
+   StringIndex        = CgBase.StringIndex;
+   Label              = CgBase.Label;
+   SysProc            = CgBase.SysProc;
+   Mode               = CgBase.Mode;
+   Relation           = CgBase.Relation;
+
+(* ************************************************************************* *
+ * Values for undefined attributes and operands                              *
+ * ************************************************************************* *)
+
+VAR
+   UndefProcIndex   : ProcIndex;
+   UndefModuleIndex : ModuleIndex;
+   UndefOperand     : Operand;
+
+
+(* ************************************************************************* *
+ * Declarations                                                              *
+ * ************************************************************************* *)
+
+PROCEDURE DeclareModule
+  (     extern       : BOOLEAN;
+    VAR CompUnitName : ARRAY OF CHAR;
+    VAR ref          : ModuleIndex );
+
+PROCEDURE DeclareProcedure
+  ( extern       : BOOLEAN;
+    isFunction   : BOOLEAN;
+    ProcMode     : Mode;
+    VAR ProcName : ARRAY OF CHAR;
+    ProcNumber   : SHORTCARD;
+    module       : ModuleIndex;
+    level        : SHORTCARD;
+    father       : ProcIndex;
+    VAR ref      : ProcIndex );
+
+PROCEDURE DeclareString
+  (     length : SHORTCARD;
+    VAR string : ARRAY OF CHAR;
+    VAR ref    : StringIndex );
+
+PROCEDURE DeclareLabel
+  ( VAR lab : Label );
+
+PROCEDURE DeclareDataTempo
+  (     mode  : Mode;
+    VAR tempo : CgBase.DataTempo );
+
+PROCEDURE DeclareAddressTempo
+  ( VAR tempo : CgBase.AddressTempo );
+
+PROCEDURE Switch
+  ( mode         : Mode;
+    lwb          : LONGINT;
+    upb          : LONGINT;
+    CaseLabels   : ARRAY OF CgBase.Label;
+    DefaultLabel : CgBase.Label;
+    op           : Operand);
+
+PROCEDURE BeginModule
+  ( AtModulName : ARRAY OF CHAR;
+    AtFrameSize : LONGINT);
+}
+
+(* IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII *)
+
+IpCgMobil_i  {
+FROM LREAL		IMPORT	LTRUNC, LFLOAT;
+FROM MathLib		IMPORT	real, entierL;
+FROM Strings		IMPORT	StrEq;
+FROM SuErrors		IMPORT	ERROR;
+FROM CgBase		IMPORT	GetLabel;
+FROM CgTypeMap		IMPORT	ReservedParamFrameSize;
+FROM CgUtilities	IMPORT	IsPowerOfTwo, Log2;
+FROM Emit		IMPORT	SizeTable, SignedTable, NullSymb, DisplaySym,
+				CurLevel, CallLevel, MaxCallLevel, CurPos,
+				IsNilMemAdr;
+FROM GcgStorage		IMPORT	InitGcgStorage;
+
+CONST	FloatMaxCardinal = 4294967295.0;
+
+VAR     optemp : Operand;	(* Temporaries for CONDITIONS etc. *)
+
+VAR	ParamSize	: ARRAY [1..MaxCallLevel] OF LONGINT;
+	CurParamOffset  : ARRAY [1..MaxCallLevel] OF LONGINT;
+	arglist		: ARRAY [1..MaxCallLevel] OF Arglist;
+	callee		: Address;
+	r		: REAL;
+
+PROCEDURE EqualMemAdr (a,b: MemAdr) : BOOLEAN;
+BEGIN
+  RETURN (a.offset = b.offset) AND
+	 (a.faktor = b.faktor) AND
+	 (a.base = b.base) AND
+	 (a.index = b.index) AND
+	 (a.symbol = b.symbol)
+END EqualMemAdr;
+
+PROCEDURE DeclareModule
+   (    extern       : BOOLEAN;
+    VAR CompUnitName : ARRAY OF CHAR;
+    VAR ref          : ModuleIndex);
+BEGIN
+   Emit.DeclareModule (extern, CompUnitName, ref);
+END DeclareModule;
+
+
+PROCEDURE DeclareProcedure
+   (    extern       : BOOLEAN;
+	isFunction   : BOOLEAN;
+	ProcMode     : Mode;
+    VAR ProcName     : ARRAY OF CHAR;
+	ProcNumber   : SHORTCARD;
+	module       : ModuleIndex;
+	level        : SHORTCARD;
+	father       : ProcIndex;
+    VAR ref          : ProcIndex);
+BEGIN
+  Emit.DeclareProcedure (extern, isFunction, ProcMode,
+			 ProcName, ProcNumber, module, level, father, ref);
+END DeclareProcedure;
+
+
+PROCEDURE DeclareString
+   (    length : SHORTCARD;
+    VAR string : ARRAY OF CHAR;
+    VAR ref    : StringIndex);
+BEGIN
+  Emit.DeclareString (length, string, ref);
+END DeclareString;
+
+
+PROCEDURE DeclareLabel (VAR lab : CgBase.Label);
+BEGIN
+  GetLabel (lab);
+END DeclareLabel;
+
+
+PROCEDURE DeclareDataTempo (mode: CgBase.Mode; VAR tempo: CgBase.Tempo);
+BEGIN
+  Emit.DeclareTempo (mode, tempo);
+END DeclareDataTempo;
+
+
+PROCEDURE DeclareAddressTempo (VAR tempo: CgBase.Tempo);
+BEGIN
+  Emit.DeclareTempo (SignedQuad, tempo);
+END DeclareAddressTempo;
+
+
+PROCEDURE Switch
+   (mode         : Mode;
+    lwb          : LONGINT;
+    upb          : LONGINT;
+    CaseLabels   : ARRAY OF CgBase.Label;
+    DefaultLabel : CgBase.Label;
+    op           : Operand);
+VAR   l,ll,l1 : CgBase.LabelList;
+      i       : LONGINT;
+BEGIN
+   NEW (l); ll:=l;
+   l^.label := CaseLabels[0];
+   FOR i:=1 TO upb - lwb DO
+      NEW (l1); ll^.next := l1; ll :=l1;
+      l1^.label := CaseLabels[i];
+   END;
+   ll^.next := NIL;
+   Coerce (mode, UnsignedLong, op, op);
+   SwitchL (UnsignedLong, lwb, upb, l, DefaultLabel, op);
+END Switch;
+
+PROCEDURE  BeginModule
+   (AtModulName  :  ARRAY OF CHAR;
+    AtFrameSize  :  LONGINT);
+BEGIN
+   InitGcgStorage;
+   FirstAttr := NIL; MemExtend;
+   Emit.BeginModule (AtModulName, AtFrameSize);
+END BeginModule;
+}
+
+(* IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII *)
+
+IpEmit_d {
+FROM SuErrors IMPORT SourcePosition;
+FROM IR IMPORT MemAdr;
+
+CONST	MaxCallLevel	= 32;		(* Max. # nested procedurecalls	    *)
+
+VAR
+    SizeTable     : ARRAY CgBase.Mode OF SHORTINT;
+			    (* maps Mode to OpSize                         *)
+
+    SuffixTable   : ARRAY CgBase.Mode OF CHAR;
+			    (* maps Mode into suffix of load instruction   *)
+
+    SignedTable   : ARRAY CgBase.Mode OF BOOLEAN;
+			    (* calculates wether Mode is signed            *)
+
+    NullSymb		: CgBase.RelSymb;
+    DisplaySym		: CgBase.RelSymb;
+
+    CurPos		: SourcePosition;
+    CurLevel		: SHORTCARD;
+    CallLevel		: SHORTCARD;
+
+PROCEDURE DeclareModule
+   (    extern       : BOOLEAN;
+    VAR CompUnitName : ARRAY OF CHAR;
+    VAR ref          : CgBase.ModuleIndex);
+
+PROCEDURE DeclareProcedure
+   (    extern       : BOOLEAN;
+	isFunction   : BOOLEAN;
+	ProcMode     : CgBase.Mode;
+    VAR ProcName     : ARRAY OF CHAR;
+	ProcNumber   : SHORTCARD;
+	module       : CgBase.ModuleIndex;
+	level        : SHORTCARD;
+	father       : CgBase.ProcIndex;
+    VAR ref          : CgBase.ProcIndex);
+
+PROCEDURE DeclareString
+   (    length : SHORTCARD;
+    VAR string : ARRAY OF CHAR;
+    VAR ref    : CgBase.StringIndex);
+
+PROCEDURE DeclareTempo
+   (    mode: CgBase.Mode;
+    VAR tempo: CgBase.Tempo);
+
+PROCEDURE  BeginModule
+   (AtModulName  :  ARRAY OF CHAR;
+    AtFrameSize  :  LONGINT);
+
+PROCEDURE IsNilMemAdr (a: MemAdr) : BOOLEAN;
+
+}
+
+IpEmit_i {
+FROM SYSTEM IMPORT SHR;
+FROM	SysLib		IMPORT	exit;
+FROM	BasicIO		IMPORT	Erase;
+FROM	SuBase		IMPORT	BuildLibraryFileName, KindAssemblerSourceFile,
+				FileName, AssemblerScript, LibraryDirectory,
+				DefineOption, Enabled, DebugOption,
+				SystemCommand;
+FROM	SuErrors	IMPORT	ERROR, CompilerError, UndefSourcePos, OK;
+FROM	GcgStorage	IMPORT	ALLOCATE;
+FROM	CgBase		IMPORT	Tempo, Mode, SysProc, Relation, MakeRelSymb,
+				GetLabel, ElfOption, MachOption, InitCgBase;
+FROM	CgTypeMap	IMPORT	ByteSize, WordSize, LongSize, DoubleSize,
+				SizeREAL, SizeLONGREAL,
+				CprocNumber, CompUnitProcNumber;
+FROM	CgMobil		IMPORT	UndefOperand;
+FROM	CgUtilities	IMPORT	StringAssign, StringLength,
+				StringAppend1, StringAppend2, StringConcat2,
+				ConvertLONGINTtoString, ConvertREALtoString,
+				IsPowerOfTwo, Log2;
+FROM	CgAssOut	IMPORT	AssInt, AssLn, AssChar, AssString, AssHString,
+				AssOpen, AssClose;
+
+(* Control lines for the dottool: *)
+..* AssRegister(%)
+..p AssRegister2 (%)
+..w AssWordRegister (%)
+..b AssByteRegister (%)
+..i AssInt (%)
+..c AssChar (%)
+..s AssString(%)
+..$ AssLn
+..% AssHString('%')
+..m AssMemAdr(%)
+..M AssSuffix(%)
+..S AssSigned(%)
+..a AssAdrMode(%)
+..l AssString(%^)
+
+
+TYPE	RoundMode	 = (RndNearest, RndZero, RndInf, RndNegInf, RndUnknown);
+
+CONST	MaxDisplay	 = 15;		(* Max. nesting Level of procedures *)
+	MaxFloatTempo	 = 64;		(* Max. size of Float-Stack	    *)
+	MaxPowerTable	 = 31;
+	NoTempo		 = 1111111111;
+	Kommentar	 = FALSE;	(* Kommentare ein/aus		    *)
+
+VAR
+    RelationTable    : ARRAY CgBase.Relation OF
+			 ARRAY [FALSE..TRUE] OF ARRAY [0..2] OF CHAR;
+			   (* maps Relation into e,ne,g,ge,l,le,a,ae,b,be  *)
+
+    Reverse	     : ARRAY CgBase.Relation OF CgBase.Relation;
+			   (* maps Relation into reverse Relation	   *)
+
+    PowerTable       : ARRAY [0 .. MaxPowerTable] OF LONGINT;
+			   (* powers of two, 1 <= 2^n <= 2^MaxPowerTable   *)
+
+    LongReg,
+    WordReg, ByteReg : ARRAY Register OF ARRAY [0..5] OF CHAR;
+			   (* maps to register parts                       *)
+
+    SaveDisplay	     : ARRAY [0 .. MaxDisplay] OF BOOLEAN;
+			   (* SaveDisplay [i] = TRUE <==> save display of  *)
+                           (* current procedure level                      *)
+
+    FStackTempo	     : ARRAY [0 .. MaxFloatTempo-1] OF CgBase.Tempo;
+			   (* temporaries if FloatingPoint-Stack overflows *)
+
+    TransferTempo    : CgBase.Tempo;
+			   (* temporary for reg <-> freg transfers *)
+
+    oEmitIR, oEmitMatch, oRegAlloc, oAssemblerListing, oCCall : CARDINAL;
+
+    AsmListFileName	: FileName;
+    ModName		: ARRAY [0..80] OF CHAR;
+
+    CurFrameSize	: LONGINT;
+    CurRoundMode	: RoundMode;
+
+    CurFStackSize	: INTEGER;
+    FStackStart		: INTEGER;
+
+    ProcLabel		: CgBase.Label;
+
+(* local Variables for Emit-Routines *)
+VAR
+	lab, lab2	: CgBase.Label;
+	i,j             : LONGINT;
+	k		: SHORTCARD;
+	str, cmd        : ARRAY [0..255] OF CHAR;
+	ok		: BOOLEAN;
+	tr1		: RECORD
+			    CASE : BOOLEAN OF
+			    | TRUE : r : REAL;
+			    | FALSE : c : LONGINT;
+			    END;
+			  END;
+	tr2		: RECORD
+			    CASE : BOOLEAN OF
+			    | TRUE : r : LONGREAL;
+			    | FALSE : c2, c1 : LONGINT;
+			    END;
+			  END;
+
+
+PROCEDURE AssHex32 ( v : LONGCARD );
+VAR
+  shift : INTEGER;
+  nib   : LONGCARD;
+BEGIN
+  shift := 28;
+  WHILE shift >= 0 DO
+    nib := SHR(v, CARDINAL(shift)) MOD 16;
+    IF nib < 10 THEN
+      AssChar(CHR(ORD('0') + nib));
+    ELSE
+      AssChar(CHR(ORD('a') + nib - 10));
+    END; (* IF *)
+    DEC(shift, 4);
+  END; (* WHILE *)
+END AssHex32;
+
+
+PROCEDURE EmitCCallPopArgs (paramsize : LONGINT);
+VAR n : LONGINT;
+BEGIN
+  n := paramsize DIV 8;
+  IF n >= 1 THEN
+.	popq	%rdi
+  END;
+  IF n >= 2 THEN
+.	popq	%rsi
+  END;
+  IF n >= 3 THEN
+.	popq	%rdx
+  END;
+  IF n >= 4 THEN
+.	popq	%rcx
+  END;
+  IF n >= 5 THEN
+.	popq	%r8
+  END;
+  IF n >= 6 THEN
+.	popq	%r9
+  END;
+.	xorl	%eax,%eax
+END EmitCCallPopArgs;
+
+
+PROCEDURE   LR  (to, from : Register);
+(*  Copy Register from into Register to *)
+BEGIN
+.	movq	{*from}, {*to}
+	IF Kommentar THEN
+.					/* LR */
+	END;
+END LR;
+
+PROCEDURE   Spill (reg : Register; loc : Spilllocation);
+BEGIN
+  IF (reg # Regst) AND (reg # Regst1) THEN
+.	pushq	{*reg}
+	IF Kommentar THEN
+.					/* Spill */
+	END;
+  ELSE
+	IF Kommentar THEN
+.					/* Spill {*reg} */
+	END;
+  END;
+END Spill;
+
+PROCEDURE   Restore (reg : Register; loc : Spilllocation);
+BEGIN
+  IF (reg # Regst) AND (reg # Regst1) THEN
+.	popq	{*reg}
+	IF Kommentar THEN
+.					/* Restore */
+	END;
+  ELSE
+	IF Kommentar THEN
+.					/* Restore {*reg} */
+	END;
+  END;
+END Restore;
+
+
+PROCEDURE SpillFStack;
+  VAR i : INTEGER;
+BEGIN
+  FOR i:=0 TO CurFStackSize - 1 DO
+    DeclareTempo (FloatLong, FStackTempo[FStackStart + i]);
+.	fstpl	{i FStackTempo[FStackStart + i]}(%rbp)
+    IF Kommentar THEN
+.					/* SpillFstack */
+    END;
+  END;
+  CurFStackSize := 0;
+END SpillFStack;
+
+PROCEDURE PushFStack;
+BEGIN
+  IF CurFStackSize = 8 THEN
+    DeclareTempo (FloatLong, FStackTempo[FStackStart + 7]);
+.	fxch	%st(7)
+.	fstl	{i FStackTempo[FStackStart + 7]}(%rbp)
+.	fxch	%st(7)
+.	ffree	%st(7)
+  ELSE
+    INC (CurFStackSize);
+  END;
+  DEC (FStackStart);
+  FStackTempo[FStackStart] := NoTempo;
+END PushFStack;
+
+PROCEDURE PopFStack;
+BEGIN
+  INC (FStackStart);
+  DEC (CurFStackSize);
+END PopFStack;
+
+PROCEDURE FloatOperation (VAR op: ARRAY OF CHAR);
+BEGIN
+  INC (FStackStart);
+  IF FStackTempo[FStackStart] # NoTempo THEN
+.	{s op}l	{i FStackTempo[FStackStart]}(%rbp)
+    FStackTempo[FStackStart] := NoTempo;
+  ELSE
+.	{s op}p	%st,%st(1)
+    DEC (CurFStackSize);
+  END;
+END FloatOperation;
+
+PROCEDURE CheckRoundMode (newmode: RoundMode);
+BEGIN
+  IF CurRoundMode # newmode THEN
+    CASE newmode OF
+    | RndNearest:
+        AssString('  fldcw  ');
+        AssRtSymb('fpucw_round_to_nearest');
+        AssString('(%rip)');
+        AssLn;
+    | RndZero:
+        AssString('  fldcw  ');
+        AssRtSymb('fpucw_round_to_zero');
+        AssString('(%rip)');
+        AssLn;
+    | RndInf:
+        AssString('  fldcw  ');
+        AssRtSymb('fpucw_round_to_inf');
+        AssString('(%rip)');
+        AssLn;
+    | RndNegInf:
+        AssString('  fldcw  ');
+        AssRtSymb('fpucw_round_to_neginf');
+        AssString('(%rip)');
+        AssLn
+    ELSE
+      CompilerError ("Unknown Round Mode");
+    END;
+    CurRoundMode := newmode;
+  END;
+END CheckRoundMode;
+
+PROCEDURE CheckRoundMode2 (newmode1, newmode2: RoundMode);
+BEGIN
+  IF (CurRoundMode # newmode1) AND (CurRoundMode # newmode2) THEN
+    CheckRoundMode (newmode1);
+  END;
+END CheckRoundMode2;
+
+
+PROCEDURE IsNilMemAdr (a: MemAdr) : BOOLEAN;
+BEGIN
+  RETURN (a.offset = 0) AND
+	 (a.faktor = 0) AND
+	 (a.base = RegNil) AND
+	 (a.symbol = NullSymb)
+END IsNilMemAdr;
+
+PROCEDURE EmitIndex (VAR base : MemAdr; index : MemAdr; reg : Register);
+BEGIN
+  IF NOT IsNilMemAdr (index)
+   THEN base.index := reg;
+.	movq	{m index},{*reg}
+  END (* IF *);
+END EmitIndex;
+
+PROCEDURE AssRtSymb ( s : ARRAY OF CHAR );
+BEGIN
+  IF Enabled (MachOption) OR (NOT Enabled (ElfOption)) THEN
+    AssChar('_')
+  END; (* IF *)
+  AssString(s)
+END AssRtSymb;
+
+PROCEDURE AssRegister (r : Register);
+BEGIN
+   AssChar ('%');
+   IF r # Regst1
+     THEN AssString (IR.RegNameTable[r]);
+     ELSE AssString ('st(1)');
+   END;
+END AssRegister;
+
+PROCEDURE AssRegister2 (r : Register; mode: CgBase.Mode);
+BEGIN
+  CASE SizeTable[mode] OF
+  | 1: AssString (ByteReg[r]);
+  | 2: AssString (WordReg[r]);
+  | 4: AssString (LongReg[r]);
+  | 8: AssChar ('%'); AssString (IR.RegNameTable[r]);
+    ELSE CompilerError ('Backend: Unknown Register Size');
+  END;
+END AssRegister2;
+
+PROCEDURE AssWordRegister (r : Register);
+BEGIN
+   AssString (WordReg[r])
+END AssWordRegister;
+
+PROCEDURE AssByteRegister (r : Register);
+BEGIN
+   AssString (ByteReg[r])
+END AssByteRegister;
+
+PROCEDURE AssPlusInt  (i : LONGINT);
+BEGIN
+   IF i>=0 THEN
+      AssString (' + ')
+   ELSE
+      AssString (' - ')
+   END;
+   AssInt (ABS (i));
+END AssPlusInt;
+
+PROCEDURE AssMemAdr (am: MemAdr);
+BEGIN
+  WITH am DO
+    IF symbol # NullSymb
+      THEN AssString (symbol^);
+	   IF offset # 0
+	     THEN AssPlusInt (offset)
+	   END;
+      ELSE IF offset # 0
+	     THEN AssInt (offset)
+	   END;
+    END;
+    IF (base > RegNil) OR ((index > RegNil) AND (faktor > 0))
+      THEN IF (base = RegNil) AND (faktor = 1)
+	     THEN base := index;
+		  faktor := 0;
+	   END; (* IF *)
+	   AssChar ('(');
+	   IF (base > RegNil)
+	     THEN AssRegister(base);
+	   END;
+	   IF (index > RegNil) AND (faktor > 0)
+	     THEN AssChar (',');
+		  AssRegister (index);
+		  AssChar (',');
+		  AssInt (faktor);
+	   END;
+	   AssChar (')');
+    ELSIF symbol # NullSymb
+      THEN AssString ('(%rip)');
+    END;
+  END;
+END AssMemAdr;
+
+PROCEDURE AssAdrMode (am: AdrMode);
+BEGIN
+  WITH am DO
+    CASE kind OF
+    | Mconst : AssChar ('$'); AssInt (constant);
+    | Mreg   : AssRegister2 (reg,mode);
+    | Mmem   : AssMemAdr (mem);
+    END;
+  END;
+END AssAdrMode;
+
+PROCEDURE AssSuffix (s: CgBase.Mode);
+BEGIN
+  AssChar (SuffixTable[s]);
+END AssSuffix;
+
+PROCEDURE AssSigned (s: CgBase.Mode);
+BEGIN
+  IF SignedTable[s]
+    THEN AssChar ('s')
+    ELSE AssChar ('z')
+  END;
+END AssSigned;
+
+
+PROCEDURE DeclareModule
+  (    extern       : BOOLEAN;
+   VAR CompUnitName : ARRAY OF CHAR;
+   VAR ref          : CgBase.ModuleIndex);
+  VAR str : String;
+BEGIN
+  NEW(ref);
+  WITH ref^ DO
+    Extern := extern;
+    IF Enabled(ElfOption) AND (NOT Enabled(MachOption)) THEN
+      Name := MakeRelSymb(CompUnitName);
+      StringAssign(str, CompUnitName);
+      StringAppend1(str, '_s');
+    ELSE
+      StringAssign(str,'_');
+      StringAppend1(str, CompUnitName);
+      Name := MakeRelSymb(str);
+      StringAppend1(str,'_s');
+    END; (* IF *)
+    Statics := MakeRelSymb(str);
+  END; (* WITH *)
+END DeclareModule;
+
+
+PROCEDURE DeclareProcedure
+  (    extern     : BOOLEAN;
+       isFunction : BOOLEAN;
+       ProcMode   : Mode;
+   VAR ProcName   : ARRAY OF CHAR;
+       ProcNumber : SHORTCARD;
+       module     : CgBase.ModuleIndex;
+       level      : SHORTCARD;
+       father     : CgBase.ProcIndex;
+   VAR ref        : CgBase.ProcIndex);
+VAR
+  s, t : String;
+BEGIN
+  NEW(ref);
+  WITH ref^ DO
+    Extern := extern; IsFunction := isFunction;
+    Name := MakeRelSymb(ProcName); Number := ProcNumber;
+    Module := module; Level := level; Father := father;
+
+    IF ProcNumber # CprocNumber THEN
+
+      IF level = 0 THEN
+        StringAssign(t,module^.Name^);
+      ELSE
+        StringAssign(t,father^.Entry^);
+      END; (* IF *)
+
+      IF StringLength(t)+1+StringLength(ProcName)>=80 THEN
+        (* Produce Name and Number *)
+        ConvertLONGINTtoString(ProcNumber,s);
+        StringAssign(t,module^.Name^);
+        StringAppend1(t,'_');
+        StringAppend1(t,ProcName);
+        StringAppend1(t,'_');
+        StringAppend1(t,s);
+      ELSE
+        IF ProcNumber # CompUnitProcNumber THEN
+          StringAppend2(t,'_',ProcName);
+        END; (* IF *)
+      END; (* IF *)
+      Entry := MakeRelSymb(t);
+    ELSE (* ProcNumber = CprocNumber *)
+      IF Enabled(ElfOption) AND (NOT Enabled(MachOption)) THEN
+        Entry := MakeRelSymb(ProcName);
+      ELSE
+        StringConcat2(t,'_',ProcName);
+        Entry := MakeRelSymb(t);
+      END; (* IF *)
+    END; (* IF *)
+.	.globl	{l Entry}
+  END; (* WITH *)
+END DeclareProcedure;
+
+
+PROCEDURE DeclareString
+   (    length : SHORTCARD;
+    VAR string : ARRAY OF CHAR;
+    VAR ref    : CgBase.StringIndex);
+  VAR l   : CARDINAL;
+      c   : CHAR;
+      numbersNeedRestart: BOOLEAN;
+BEGIN
+   numbersNeedRestart:=FALSE;
+   GetLabel (ref);
+.	.data
+.{l ref}:
+.	.ascii	\"-
+   FOR l := 0 TO length - 1 DO
+      c := string[l];
+      IF numbersNeedRestart AND ('0'<=c) AND (c<='9') THEN	(* Restart *)
+.\"
+.	.ascii	\"-
+      END;
+      IF (' ' <= c) AND (c <= 'z') AND (c # '"') AND (c # '\') THEN
+	 AssChar (c);
+	 numbersNeedRestart:=FALSE;
+      ELSE
+	 IF l < length - 1 THEN
+	    AssChar ('\');
+.{i ORD (c) DIV 64}{i (ORD (c) MOD 64) DIV 8}{i ORD (c) MOD 8}-
+	 END;
+	 numbersNeedRestart:=TRUE;
+      END;
+   END;
+   AssString ('\000"'); AssLn;
+.	.text
+END DeclareString;
+
+
+PROCEDURE DeclareTempo (mode: CgBase.Mode; VAR tempo: CgBase.Tempo);
+BEGIN
+  INC(CurFrameSize, 8);
+  tempo := -CurFrameSize;
+END DeclareTempo;
+
+PROCEDURE DeclareTransferTempo;
+BEGIN
+  IF TransferTempo = NoTempo
+    THEN DeclareTempo (FloatLong, TransferTempo);
+  END;
+END DeclareTransferTempo;
+
+PROCEDURE BeginModule
+  (AtModulName : ARRAY OF CHAR;
+   AtFrameSize : LONGINT);
+BEGIN
+  CallLevel := 0;
+  CurPos.line := 0;
+  CurPos.col := 0;
+
+  IF Enabled(MachOption) OR (NOT Enabled(ElfOption)) THEN
+    DisplaySym := MakeRelSymb('_DISPLAY_');
+  ELSE
+    DisplaySym := MakeRelSymb('DISPLAY_');
+  END; (* IF *)
+
+  FOR i := 0 TO MaxDisplay DO SaveDisplay[i] := FALSE; END;
+
+  IR.OptEmitIR     := Enabled(oEmitIR);
+  IR.OptEmitMatch  := Enabled(oEmitMatch);
+  IR.OptRegAlloc   := Enabled(oRegAlloc);
+
+  BuildLibraryFileName(AtModulName,
+    KindAssemblerSourceFile, AsmListFileName);
+  AssOpen(AsmListFileName);
+  StringAssign(ModName, AtModulName);
+
+  InitCgBase;
+
+  IF AtFrameSize > 0 THEN
+    AssHString('	.comm ');
+    IF Enabled(MachOption) OR (NOT Enabled(ElfOption)) THEN
+      AssChar('_');
+    END; (* IF *)
+    AssString(AtModulName);
+    AssHString('_s, ');
+    AssInt(8 * ((ABS(AtFrameSize)+7) DIV 8));
+    IF Enabled(MachOption) THEN
+      AssHString(', 3');
+    END; (* IF *)
+    AssLn;
+  END; (* IF *)
+  AssHString('	.text'); AssLn;
+END BeginModule;
+}
+
+
+IpEmitInit {
+  SizeTable[UnsignedByte] := ByteSize;
+  SizeTable[UnsignedWord] := WordSize;
+  SizeTable[UnsignedLong] := LongSize;
+  SizeTable[UnsignedQuad] := DoubleSize;
+  SizeTable[SignedByte]   := ByteSize;
+  SizeTable[SignedWord]   := WordSize;
+  SizeTable[SignedLong]   := LongSize;
+  SizeTable[SignedQuad]   := DoubleSize;
+  SizeTable[FloatShort]   := SizeREAL;
+  SizeTable[FloatLong]    := SizeLONGREAL;
+
+  SuffixTable[UnsignedByte] := 'b';
+  SuffixTable[UnsignedWord] := 'w';
+  SuffixTable[UnsignedLong] := 'l';
+  SuffixTable[UnsignedQuad] := 'q';
+  SuffixTable[SignedByte]   := 'b';
+  SuffixTable[SignedWord]   := 'w';
+  SuffixTable[SignedLong]   := 'l';
+  SuffixTable[SignedQuad]   := 'q';
+  SuffixTable[FloatShort]   := 's';
+  SuffixTable[FloatLong]    := 'l';
+
+  SignedTable[UnsignedByte] := FALSE;
+  SignedTable[UnsignedWord] := FALSE;
+  SignedTable[UnsignedLong] := FALSE;
+  SignedTable[UnsignedQuad] := FALSE;
+  SignedTable[SignedByte]   := TRUE;
+  SignedTable[SignedWord]   := TRUE;
+  SignedTable[SignedLong]   := TRUE;
+  SignedTable[SignedQuad]   := TRUE;
+  SignedTable[FloatShort]   := FALSE;
+  SignedTable[FloatLong]    := FALSE;
+
+  RelationTable[RelEqual][FALSE] := 'e';
+  RelationTable[RelUnequal][FALSE] := 'ne';
+  RelationTable[RelLess][FALSE] := 'b';
+  RelationTable[RelLessOrEqual][FALSE] := 'be';
+  RelationTable[RelGreater][FALSE] := 'a';
+  RelationTable[RelGreaterOrEqual][FALSE] := 'ae';
+  RelationTable[RelEqual][TRUE ] := 'e';
+  RelationTable[RelUnequal][TRUE ] := 'ne';
+  RelationTable[RelLess][TRUE ] := 'l';
+  RelationTable[RelLessOrEqual][TRUE ] := 'le';
+  RelationTable[RelGreater][TRUE ] := 'g';
+  RelationTable[RelGreaterOrEqual][TRUE ] := 'ge';
+
+  Reverse[RelEqual] := RelEqual;
+  Reverse[RelUnequal] := RelUnequal;
+  Reverse[RelLess] := RelGreater;
+  Reverse[RelLessOrEqual]	:= RelGreaterOrEqual;
+  Reverse[RelGreater]	:= RelLess;
+  Reverse[RelGreaterOrEqual] := RelLessOrEqual;
+
+  PowerTable[0] := 1;
+  FOR i := 1 TO MaxPowerTable DO
+    PowerTable[i] := 2 * PowerTable[i-1]
+  END; (* FOR *)
+
+  LongReg[Regrax] := '%eax';
+  LongReg[Regrbx] := '%ebx';
+  LongReg[Regrcx] := '%ecx';
+  LongReg[Regrdx] := '%edx';
+  LongReg[Regrsi] := '%esi';
+  LongReg[Regrdi] := '%edi';
+  LongReg[Regr8]  := '%r8d';
+  LongReg[Regr9]  := '%r9d';
+  LongReg[Regr10] := '%r10d';
+  LongReg[Regr11] := '%r11d';
+  LongReg[Regr12] := '%r12d';
+  LongReg[Regr13] := '%r13d';
+  LongReg[Regr14] := '%r14d';
+  LongReg[Regr15] := '%r15d';
+  LongReg[Regrbp] := '%ebp';
+  LongReg[Regrsp] := '%esp';
+
+  WordReg[Regrax] := '%ax';
+  WordReg[Regrbx] := '%bx';
+  WordReg[Regrcx] := '%cx';
+  WordReg[Regrdx] := '%dx';
+  WordReg[Regrsi] := '%si';
+  WordReg[Regrdi] := '%di';
+  WordReg[Regr8]  := '%r8w';
+  WordReg[Regr9]  := '%r9w';
+  WordReg[Regr10] := '%r10w';
+  WordReg[Regr11] := '%r11w';
+  WordReg[Regr12] := '%r12w';
+  WordReg[Regr13] := '%r13w';
+  WordReg[Regr14] := '%r14w';
+  WordReg[Regr15] := '%r15w';
+  WordReg[Regrbp] := '%bp';
+  WordReg[Regrsp] := '%sp';
+
+  ByteReg[Regrax] := '%al';
+  ByteReg[Regrbx] := '%bl';
+  ByteReg[Regrcx] := '%cl';
+  ByteReg[Regrdx] := '%dl';
+  ByteReg[Regrsi] := '%sil';
+  ByteReg[Regrdi] := '%dil';
+  ByteReg[Regr8]  := '%r8b';
+  ByteReg[Regr9]  := '%r9b';
+  ByteReg[Regr10] := '%r10b';
+  ByteReg[Regr11] := '%r11b';
+  ByteReg[Regr12] := '%r12b';
+  ByteReg[Regr13] := '%r13b';
+  ByteReg[Regr14] := '%r14b';
+  ByteReg[Regr15] := '%r15b';
+  ByteReg[Regrbp] := '%bpl';
+  ByteReg[Regrsp] := '%spl';
+
+  DefineOption(oEmitIR, 'EmitIR', FALSE, FALSE);
+  DefineOption(oEmitMatch, 'EmitMatch', FALSE, FALSE);
+  DefineOption(oRegAlloc, 'RegAlloc', FALSE, FALSE);
+  DefineOption(oCCall, 'CcallsMocka', FALSE, FALSE);
+  DefineOption(ElfOption, 'elf', FALSE, TRUE);
+  DefineOption(MachOption, 'mach', FALSE, FALSE);
+  DefineOption(oAssemblerListing, 'S', FALSE, TRUE);
+}
+
+
+IpTestImport {
+FROM	Prints	IMPORT	PrintSHORTCARD, PrintLONGCARD, PrintSHORTINT,
+			PrintLONGINT, PrintDataTempo, PrintAddressTempo,
+			PrintSysProc, PrintLabelList, PrintLabel,
+			PrintMode, PrintString, PrintStringIndex, PrintLONGREAL,
+			PrintREAL, PrintBITSET, PrintProcIndex, PrintRelation,
+			PrintModuleIndex, PrintCHAR, PrintADDRESS,
+			PrintRelSymb, PrintMemAdr, PrintAdrMode;
+}
+
+
+IpEmitI1 {
+      localavail[0] :=
+        { ORD (Regrax)-0,  ORD (Regrbx)-0,  ORD (Regrcx)-0,  ORD (Regrdx)-0,
+          ORD (Regrsi)-0,  ORD (Regrdi)-0,  ORD (Regr8)-0,   ORD (Regr9)-0,
+          ORD (Regr10)-0,  ORD (Regr11)-0,  ORD (Regr12)-0,  ORD (Regr13)-0,
+          ORD (Regr14)-0,  ORD (Regr15)-0,  ORD (Regst)-0, ORD (Regst1)-0 };
+}
+
+END CODE_GENERATOR_DESCRIPTION CgMobil.
+
+(* END OF FILE *)

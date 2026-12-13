@@ -1,0 +1,75 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * MOCKA Modula-2 Compiler System, Version 1807                             *
+ *                                                                          *
+ * Copyright (C) 1988-2000 by                                               *
+ *  GMD Gesellschaft fuer Mathematik und Datenverarbeitung,                 *
+ *  Ehemalige GMD Forschungsstelle an der Uni Karlsruhe;                    *
+ *  [EN] German National Research Center for Computer Science,              *
+ *  Former GMD Research Lab at the University of Karlsruhe.                 *
+ *                                                                          *
+ * Copyright (C) 2001-2018 by                                               *
+ *  Fraunhofer-Gesellschaft zur Foerderung der angewandten Forschung;       *
+ *  [EN] Fraunhofer Society for the Advancement of Applied Research.        *
+ * ------------------------------------------------------------------------ *)
+
+DEFINITION MODULE SuErrors;
+
+TYPE SourcePosition = RECORD
+  line, col : SHORTCARD
+END; (* SourcePosition *)
+
+
+VAR
+  OK : BOOLEAN;
+  UndefSourcePos : SourcePosition;
+
+
+PROCEDURE OpenErrorFile;
+  (* Opens the error message file, aborts compiler if unsuccessful. *)
+
+PROCEDURE CloseErrorFile;
+  (* Closes the error message file. *)
+
+PROCEDURE ERROR 
+  ( VAR msg : ARRAY OF CHAR; pos : SourcePosition );
+  (* Writes an error message 'msg' for source position 'pos'
+     into the error file.
+     Sets 'OK' to false. *)
+
+PROCEDURE ErrorMsgWithId
+  ( VAR msg : ARRAY OF CHAR; VAR id: ARRAY OF CHAR; pos : SourcePosition );
+  (* Writes an error message 'msg' for source position 'pos'
+     into the error file.
+     If 'msg' contains a "@", it is subtituted by 'id'.
+     Sets 'OK' to false. *)
+
+PROCEDURE ErrorMsgWithLongCard
+  ( msg : ARRAY OF CHAR; n : LONGCARD; pos : SourcePosition );
+  (* Write an error message 'msg' for source position 'pos'
+     into the error file.
+     If 'msg' contains a "@", it is substituted by the
+     decimal representation of 'n'.
+     Sets 'OK' to false. *)
+
+PROCEDURE Warning 
+  ( msg : ARRAY OF CHAR; pos : SourcePosition );
+  (* Writes a warning message 'msg' for source position 'pos'
+     into the error file.
+     Does NOT modify 'OK'. *)
+
+PROCEDURE CompilerError
+  ( VAR msg : ARRAY OF CHAR );
+  (* Emits 'msg' and aborts compilation. *)
+
+PROCEDURE Assert ( cond : BOOLEAN );
+  (* Aborts if 'cond' is FALSE *)
+
+PROCEDURE ErrorReport;
+  (* Writes error messages in ascending line and column order. *)
+
+PROCEDURE InitErrorMsg;
+  (* Initialize. *)
+
+END SuErrors.

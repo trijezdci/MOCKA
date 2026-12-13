@@ -1,0 +1,52 @@
+(*!m2pim+mocka*) (* Copyright (C) 2026 by Benjamin Kowarsch *)
+
+DEFINITION MODULE CardinalIO;
+
+(* Console IO library for Type CARDINAL *)
+
+FROM NumStatus IMPORT Status;
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CardinalIO.Read(n, stat)
+ * --------------------------------------------------------------------------
+ * Read unformatted decimal number from console and pass it in n.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Read ( VAR n : CARDINAL; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CardinalIO.Write(n)
+ * --------------------------------------------------------------------------
+ * Write n as a decimal number unformatted to console.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Write ( n : CARDINAL );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CardinalIO.WriteHex(n)
+ * --------------------------------------------------------------------------
+ * Write CARDINAL n as radix-16 number to console.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE WriteHex ( n : CARDINAL );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  CardinalIO.WriteF(fmt, n)
+ * --------------------------------------------------------------------------
+ * Write n formatted to console following format fmt.
+ *
+ * fmt | radix    | formatting       | digit grouping
+ * ----+----------+------------------+---------------
+ * ',' | decimal  | comma separated  | 3 digits 
+ * '.' | decimal  | period separated | 3 digits
+ * 'x' | radix-16 | '0x' prefixed    | 8 digits
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE WriteF ( fmt : CHAR; n : CARDINAL );
+
+
+END CardinalIO.

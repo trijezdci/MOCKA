@@ -1,0 +1,90 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * SyntaxViz Version 1.0                                                    *
+ *                                                                          *
+ * Tk Toolkit Application for EBNF Grammar Visualisation                    *
+ *                                                                          *
+ * Copyright (C) 2026 by Benjamin Kowarsch <trijezdci@github>               *
+ *                                                                          *
+ * License                                                                  *
+ *   GNU General Public License Version 2 (GPL2)                            *
+ *                                                                          *
+ * Credit                                                                   *
+ *   Renderer based on the SQLite bubble diagram generator tcl/tk script    *
+ *                                                                          *
+ * Output                                                                   *
+ *   draws diagrams on Tk canvas                                            *
+ *   writes postscript (.ps) file of the same name as the input file (.gll) *
+ *                                                                          *
+ * Usage                                                                    *
+ *   $ SyntaxViz grammar-file.gll [production-name]                         *
+ * ------------------------------------------------------------------------ *)
+
+DEFINITION MODULE Railroad;
+
+(* Syntax/Railroad Diagram Generator *)
+
+FROM TclTk IMPORT TclInterp;
+
+IMPORT EbnfAst;
+
+TYPE
+  FontSpec = ARRAY [0..63] OF CHAR;
+  ColorSpec = ARRAY [0..31] OF CHAR;
+  PathSpec = ARRAY [0..255] OF CHAR;
+
+TYPE Style = RECORD
+  resWordFont  : FontSpec;  (* reserved words: ALL CAPS *)
+  resIdentFont : FontSpec;  (* reserved identifiers: /PREFIXED *)
+  termFont     : FontSpec;  (* other terminals: Capitalized *)
+  nonTermFont  : FontSpec;  (* non-terminals: lowerCamelCase *)
+  tokenFont    : FontSpec;  (* single-char & operator tokens *)
+  lineColor    : ColorSpec;
+  textColor    : ColorSpec;
+  fillColor    : ColorSpec;
+  radius       : INTEGER;   (* turn radius for track arcs *)
+  hSep         : INTEGER;   (* horizontal separation *)
+  vSep         : INTEGER;   (* vertical separation *)
+  lineWidth    : INTEGER;   (* stroke width of tracks and bubbles *)
+  maxHorizCols : INTEGER;   (* column wrap threshold for horizontal alternatives *)
+END; (* Style *)
+
+TYPE Status =
+  ( stSuccess,
+    stEmptyAst,
+    stRuleNotFound,
+    stCanvasError,
+    stFileError );
+
+(* --- Style Configuration --- *)
+
+PROCEDURE GetDefaultStyle ( VAR style : Style );
+
+(* --- Single Diagram Rendering --- *)
+
+PROCEDURE DrawProduction
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    ast        : EbnfAst.Node;
+    ruleName   : ARRAY OF CHAR;
+    style      : Style ) : Status;
+
+PROCEDURE ExportProductionPS
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    ast        : EbnfAst.Node;
+    ruleName   : ARRAY OF CHAR;
+    outFile    : ARRAY OF CHAR;
+    style      : Style ) : Status;
+
+(* --- Full Grammar Batch Rendering --- *)
+
+PROCEDURE ExportGrammarPS
+  ( interp     : TclInterp;
+    canvasPath : ARRAY OF CHAR;
+    ast        : EbnfAst.Node;
+    outDir     : ARRAY OF CHAR;
+    style      : Style ) : Status;
+
+END Railroad.

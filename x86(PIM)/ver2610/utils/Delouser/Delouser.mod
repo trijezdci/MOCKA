@@ -332,13 +332,13 @@ BEGIN
     END;
 
     IF (idx >= 2) AND (tok.text[idx - 1] = 'B') THEN
-      (* in Delouser.mod, keep INC(liceCount) and OctalToHexToken(tok, FALSE) here;
-         in Formatter.mod, simply RETURN *)
-      ...
+      INC(liceCount);
+      OctalToHexToken(tok, FALSE);
+      RETURN;
     ELSIF (idx >= 2) AND (tok.text[idx - 1] = 'C') THEN
-      (* in Delouser.mod, keep INC(liceCount) and OctalToHexToken(tok, TRUE) here;
-         in Formatter.mod, simply RETURN *)
-      ...
+      INC(liceCount);
+      OctalToHexToken(tok, TRUE);
+      RETURN;
     END;
 
     IF hasChar AND (curChar = '.') THEN

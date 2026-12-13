@@ -1,0 +1,360 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * MOCKA Modula-2 Compiler System, Version 2612                             *
+ *                                                                          *
+ * Copyright (C) 1988-2000 by                                               *
+ *  GMD Gesellschaft fuer Mathematik und Datenverarbeitung,                 *
+ *  Ehemalige GMD Forschungsstelle an der Uni Karlsruhe;                    *
+ *  [EN] German National Research Center for Computer Science,              *
+ *  Former GMD Research Lab at the University of Karlsruhe.                 *
+ *                                                                          *
+ * Copyright (C) 2001-2018 by                                               *
+ *  Fraunhofer-Gesellschaft zur Foerderung der angewandten Forschung;       *
+ *  [EN] Fraunhofer Society for the Advancement of Applied Research.        *
+ * ------------------------------------------------------------------------ *)
+ 
+DEFINITION MODULE CgTypeMap;
+
+(* AMD64 (x86-64) *)
+
+FROM SuErrors IMPORT SourcePosition;
+
+CONST
+
+(* *** RANGE CONSTANTS *** *)
+
+  MaxChar        = ORD(MAX(CHAR));
+  MinChar        = ORD(MIN(CHAR));
+  MaxShortCard   = MAX(SHORTCARD);
+  MaxShortInt    = MAX(SHORTINT);
+  MinShortInt    = MIN(SHORTINT);
+  AbsMinShortInt = ABS(MIN(SHORTINT));
+  MaxLongInt     = MAX(LONGINT);
+  MinLongInt     = MIN(LONGINT);
+
+  (* BITSET range *)
+  MaxBitset = 31; (* BITSET remains 32 bits *)
+  MaxSet (* MISNOMER *) = MaxBitset; (* only applies to BITSET *)
+
+(* *** ALIGNMENT & SIZE CONSTANTS *** *)
+
+  (* Alignment, values in bytes *)
+  Align8         = 1;
+  Align16        = 2;
+  Align32        = 4;
+  Align64        = 8;
+  MaxAlignment   = Align64;
+  StackAlignment = Align64;
+   
+  (* Size, values in bytes *)
+  Size8  = 1;
+  Size16 = 2;
+  Size32 = 4;
+  Size64 = 8;
+
+(* *** TYPE ALIGNMENT & SIZE CONSTANTS *** *)
+
+  (* Types CHAR, BOOLEAN and BITSET *)
+  SizeCHAR                   = Size8;
+  AlignCHAR                  = Align8;
+  SizeBOOLEAN                = Size8;
+  AlignBOOLEAN               = Align8;
+  SizeBITSET                 = Size32;
+  AlignBITSET                = Align32;
+
+  (* Fixed Width Cardinal Types *)
+  SizeCARD16                 = Size16;
+  AlignCARD16                = Align16;
+  SizeCARD32                 = Size32;
+  AlignCARD32                = Align32;
+  SizeCARD64                 = Size64;
+  AlignCARD64                = Align64;
+
+  (* Fixed Width Integer Types *)
+  SizeINT16                  = Size16;
+  AlignINT16                 = Align16;
+  SizeINT32                  = Size32;
+  AlignINT32                 = Align32;
+  SizeINT64                  = Size64;
+  AlignINT64                 = Align64;
+
+  (* SHORT and LONG Cardinal Types *)
+  SizeSHORTCARD              = Size16;
+  AlignSHORTCARD             = Align16;
+  SizeLONGCARD               = Size64;
+  AlignLONGCARD              = Align64;
+  
+  (* SHORT and LONG Integer Types *)
+  SizeSHORTINT               = Size16;
+  AlignSHORTINT              = Align16;
+  SizeLONGINT                = Size64;
+  AlignLONGINT               = Align64;
+  
+  (* Types REAL and LONGREAL *)
+  SizeREAL                   = Size32;
+  AlignREAL                  = Align32;
+  SizeLONGREAL               = Size64;
+  AlignLONGREAL              = Align64;
+   
+  (* Hardware Level Types *)
+  SizeADDRESS                = Size64;
+  AlignADDRESS               = Align64;
+  SizeWORD                   = Size8;
+  AlignWORD                  = Align8;
+
+  (* Pointer Types *)
+  SizePROC                   = SizeADDRESS; 
+  AlignPROC                  = AlignADDRESS; 
+  SizeNIL                    = SizeADDRESS;
+  AlignNIL                   = AlignADDRESS;
+  SizeOPAQUE                 = SizeADDRESS;
+  AlignOPAQUE                = AlignADDRESS;
+
+  (* Compiler Internal Types *)
+  SizeSTRING                 = 0;
+  AlignSTRING                = 0;
+  SizeVOID                   = 0;
+  AlignVOID                  = 0;
+  SizeERROR                  = 0;
+  AlignERROR                 = 1;	(* *** CvR 91/02/20 *** *)
+
+  (* Compiler Internal Types for Constant Folding *)
+
+  (* Sizes are set to smallest possible value,
+     Alignments are set to largest possible value. *)
+  SizeSIorLI          = Size16;  (* min(SI) ..       0 *)
+  AlignSIorLI         = Align32; (* min(SI) ..       0 *)
+  SizeSIorSCorLIorLC  = Size16;  (*       0 .. max(SI) *)
+  AlignSIorSCorLIorLC = Align32; (*       0 .. max(SI) *)
+  SizeSCorLIorLC      = Size16;  (* max(SI) .. max(SC) *)
+  AlignSCorLIorLC     = Align32; (* max(SI) .. max(SC) *)
+  SizeLIorLC          = Size32;  (* max(SC) .. max(LI) *)
+  AlignLIorLC         = Align32; (* max(SC) .. max(LI) *)
+  
+  SizeSRorLR          = SizeREAL;
+  AlignSRorLR         = AlignLONGREAL;
+
+  (* Aliases for Pointer Types *)
+  PointerSize                = SizeADDRESS;
+  PointerAlign               = AlignADDRESS;
+  ProcTypeSize               = SizeADDRESS;
+  ProcTypeAlign              = AlignADDRESS;
+
+  (* Formal Types *)
+  OpenArraySize              = 2 * SizeADDRESS;
+  OpenArrayAlign             = AlignADDRESS;
+
+  CprocNumber                = 0;
+  CompUnitProcNumber         = 1;
+  UndefinedProcNumber        = MaxShortInt;
+
+  (* return address, old basepointer *)
+  ReservedParamFrameSize = 16;
+  (* old DisplayVector[CurLevel] *)
+  ReservedProcFrameSize = 8;
+  ReservedModuleFrameSize = 0;
+ 
+  TransferParamSize    = 2 * Size64;
+  TransferParam1Offset = ReservedParamFrameSize;
+  TransferParam2Offset = TransferParam1Offset + Size64;
+
+  NewProcessParamSize    = 4 * Size64;
+  NewProcessParam1Offset = ReservedParamFrameSize;
+  NewProcessParam2Offset = NewProcessParam1Offset + Size64;
+  NewProcessParam3Offset = NewProcessParam2Offset + Size64;
+  NewProcessParam4Offset = NewProcessParam3Offset + Size64;
+
+(* TO DO : Phase out deprecated constants *)
+
+  (* Deprecated Alignment Constants *)
+  AlignByte (* DEPRECATED *)   = Align8;
+  AlignWord (* DEPRECATED *)   = Align16;
+  AlignLong (* DEPRECATED *)   = Align32;
+  AlignDouble (* DEPRECATED *) = Align64;
+
+  (* Deprecated Size Constants *)
+  ByteSize (* DEPRECATED *)        = Size8;
+  WordSize (* DEPRECATED *)        = Size16;
+  ThreeByteSize (* DEPRECATED *)   = 3 * Size8;
+  LongSize (* DEPRECATED *)        = Size32;
+  DoubleSize (* DEPRECATED *)      = Size64;
+  StringParamSize (* DEPRECATED *) = 2 * Size64;
+
+
+(* +++ CvR 91/02/18 +++ *)
+(*  This code doesn't take care of aligned stacks !!!
+ *
+ *  (* ++ jv ++ *)
+ *  StandardProcNEWparamSize        = SizeADDRESS + LongSize;
+ *  StandardProcDISPOSEparamSize    = SizeADDRESS + LongSize; 
+ *                               (* two parameters, 1. address of storage area,*)
+ *                               (* 2. size of area.                           *)
+ *  (* -- jv -- *)
+ *)
+
+(* The actual parameters are of type ADDRESS and LONGCARD.
+ * They are 'pushed' in reverse order, so the ADDRESS-parameter will
+ * be aligned to StackAlignment. This alignment implies LONGCARD
+ * using StackAlignment space.
+ * 
+ * The code below is incorrect iff LongSize > StackAlignment.
+ *)
+   StandardProcNEWparamSize	= SizeADDRESS + StackAlignment; 
+   StandardProcDISPOSEparamSize	= SizeADDRESS + StackAlignment; 
+
+(* --- CvR 91/02/18 --- *)
+
+VAR
+  MaxLongCard  : LONGCARD;
+  MaxReal,
+  MinReal      : REAL;
+  MinLongReal,
+  MaxLongReal  : LONGREAL;
+
+
+PROCEDURE InitTypeMap;
+
+(* Initialize. *)
+
+
+PROCEDURE GenProcNumber
+   () : SHORTCARD;
+
+(* Generate a fresh procedure number.  *)
+
+
+PROCEDURE InitBlockAlign
+   (    InitialActivationRecordSize     : LONGINT;
+    VAR EnclosingActivationRecordOffset : LONGINT);
+
+(* Initialize alignment when entering a block.  *)
+
+
+PROCEDURE FinishBlockAlign
+   (    EnclosingActivationRecordOffset : LONGINT;
+    VAR ActivationRecordSize            : LONGINT);
+
+(* Returns size of activation record when leaving a block.  *)
+
+PROCEDURE InitModuleFrameSize
+   (InitialModuleFrameSize : LONGINT);
+
+(* Initializes static frame of current module. *)
+
+
+PROCEDURE GetModuleFrameSize
+   (VAR ModuleFrameSize : LONGINT);
+
+(* Returns static frame size of current module. *)
+
+
+PROCEDURE Add
+   (    pos : SourcePosition;
+        op1 : LONGINT;
+    VAR op2 : LONGINT); 
+
+(* Perform the operation 'op2 := op1 + op2', check for overflow *)
+
+
+PROCEDURE AlignVariable
+   (    pos         : SourcePosition;
+        VarSize     : LONGINT;
+	VarAlign    : SHORTCARD; (* HE 04/90 *) 
+        VarIsGlobal : BOOLEAN;
+    VAR VarOffset   : LONGINT);
+
+(* Align variable.
+ * On exit 'VarOffset' contains the offset of the variable
+ * described by 'VarSize' and 'VarIsGlobal'. *)
+
+
+PROCEDURE AlignRecordField
+   (    pos          :             SourcePosition;
+        RecFieldSize :             LONGINT; 
+	RecFieldAlign:             SHORTCARD; (* HE 04/90 *) 
+    VAR size         : (* inout *) LONGINT; 
+    VAR align        : (* inout *) SHORTCARD; (* HE 04/90 *) 
+    VAR RecOffset    : (* inout *) LONGINT;
+    VAR FieldOffset  : (*   out *) LONGINT);
+
+(* Align record field.
+ * 'RecOffset' denotes the next free field offset, 'size' the current 
+ * calculated size of the record or variant part. On exit 'FieldOffset'
+ * contains the offset of the record field described by 'RecFieldSize'.  *)
+
+
+PROCEDURE AlignParam
+   (    pos           : SourcePosition;
+        IsValueParam  : BOOLEAN;
+        IsOpenArray   : BOOLEAN;
+        ParamSize     : LONGINT;
+	ParamAlign    : SHORTCARD; (* HE 04/90 *) 
+    VAR ParamOffset   : LONGINT);
+
+(* Align formal parameter.  *)
+
+
+PROCEDURE GetOpenArrayBounds
+   (    ElemSize : LONGINT;
+	ElemAlign: SHORTCARD;
+    VAR lwb      : LONGINT;
+    VAR upb      : LONGINT);
+
+(* Returns lwb and upb of open array *)
+
+
+PROCEDURE HighFieldOffset
+   (base : LONGINT) : LONGINT;
+
+(* Returns offset of high field of the open array whose descriptor
+ * has offset 'base'.  *)
+
+
+PROCEDURE GetParamSize 
+   () : LONGINT;
+
+(* Returns storage size occupied by parameters
+ * to be called after all parameters are evaluated. *)
+
+
+PROCEDURE GetArraySize
+   (pos         : SourcePosition;
+    IndexLength : LONGCARD;
+    CompSize    : LONGINT;
+    CompAlign   : SHORTCARD) : LONGINT;
+
+(* Calculate size of array type.  *)
+
+
+PROCEDURE AdjustedArrayElemSize
+   (ElemSize : LONGINT;
+    ElemAlign: SHORTCARD
+   )         : LONGINT;
+
+(* Aligns ElemSize to word boundary, if not equal byte size.  *)
+
+
+(* +++ CvR 91/01/24 +++ *)
+PROCEDURE GetArrayAlign
+   (ElemSize : LONGINT;
+    ElemAlign: SHORTCARD;
+    ArraySize: LONGINT
+   )         : SHORTCARD;
+
+(* Calculate the alignment of array type. *)
+(* --- CvR 91/01/24 --- *)
+
+
+PROCEDURE GetEnumSize
+   (MaxVal : LONGINT; VAR Size : LONGINT; VAR Align : SHORTCARD); (* HE 04/90 *) 
+
+(* Calculate size of enumeration type, MaxVal denotes last literal.  *)
+
+
+PROCEDURE GetSetSize
+   (SetSize : LONGINT; VAR Size : LONGINT; VAR Align : SHORTCARD); (* HE 04/90 *) 
+
+(* Calculate size of set type.  *)
+
+END CgTypeMap.

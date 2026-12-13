@@ -1,0 +1,74 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * SyntaxViz Version 1.0                                                    *
+ *                                                                          *
+ * Tk Toolkit Application for EBNF Grammar Visualisation                    *
+ *                                                                          *
+ * Copyright (C) 2026 by Benjamin Kowarsch <trijezdci@github>               *
+ *                                                                          *
+ * License                                                                  *
+ *   GNU General Public License Version 2 (GPL2)                            *
+ *                                                                          *
+ * Credit                                                                   *
+ *   Renderer based on the SQLite bubble diagram generator tcl/tk script    *
+ *                                                                          *
+ * Output                                                                   *
+ *   draws diagrams on Tk canvas                                            *
+ *   writes postscript (.ps) file of the same name as the input file (.gll) *
+ *                                                                          *
+ * Usage                                                                    *
+ *   $ SyntaxViz grammar-file.gll [production-name]                         *
+ * ------------------------------------------------------------------------ *)
+
+DEFINITION MODULE GllParser;
+
+(* Parser for GLL EBNF Grammars *)
+
+IMPORT EbnfAst;
+
+CONST MaxErrMsgLen = 255;
+
+TYPE
+  Status =
+    ( psSuccess,
+      psFileNotFound,
+      psReadError,
+      psEmptyInput,
+      psOutOfMemory,
+      psSyntaxError,
+      psDuplicateRule,
+      psUndefinedRule,
+      psCyclicFragment );
+
+  StatusInfo =
+    RECORD
+      status  : Status;
+      line    : CARDINAL;
+      column  : CARDINAL;
+      message : ARRAY [0..MaxErrMsgLen] OF CHAR;
+    END; (* StatusInfo *)
+
+  Flags =
+    RECORD
+      expandFrags    : BOOLEAN; (* inline .fragment rules into callers *)
+      foldLoops      : BOOLEAN; (* collapse X (sep X)* into nkLoop(X, sep) *)
+      autoHorizOr    : BOOLEAN; (* promote long atomic | lists to nkHorizOr *)
+      horizThreshold : CARDINAL; (* min alternatives to trigger autoHorizOr *)
+    END; (* Flags *)
+
+PROCEDURE GetDefaultOptions ( VAR opts : Options );
+
+PROCEDURE ParseFile
+  ( fileName : ARRAY OF CHAR;
+    opts     : Flags;
+    VAR ast  : EbnfAst.Node;
+    VAR err  : StatusInfo ) : BOOLEAN;
+
+PROCEDURE ParseString
+  ( source  : ARRAY OF CHAR;
+    opts    : Flags;
+    VAR ast : EbnfAst.Node;
+    VAR err : StatusInfo ) : BOOLEAN;
+
+END GllParser.

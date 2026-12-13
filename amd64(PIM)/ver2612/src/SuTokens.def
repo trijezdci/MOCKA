@@ -1,0 +1,183 @@
+(*!m2pim+mocka*)
+
+(* ------------------------------------------------------------------------ *
+ * MOCKA Modula-2 Compiler System, Version 1807                             *
+ *                                                                          *
+ * Copyright (C) 1988-2000 by                                               *
+ *  GMD Gesellschaft fuer Mathematik und Datenverarbeitung,                 *
+ *  Ehemalige GMD Forschungsstelle an der Uni Karlsruhe;                    *
+ *  [EN] German National Research Center for Computer Science,              *
+ *  Former GMD Research Lab at the University of Karlsruhe.                 *
+ *                                                                          *
+ * Copyright (C) 2001-2018 by                                               *
+ *  Fraunhofer-Gesellschaft zur Foerderung der angewandten Forschung;       *
+ *  [EN] Fraunhofer Society for the Advancement of Applied Research.        *
+ * ------------------------------------------------------------------------ *)
+
+DEFINITION MODULE SuTokens;
+
+FROM SYSTEM IMPORT ADDRESS;
+
+FROM SuErrors IMPORT SourcePosition;
+
+FROM SuValues IMPORT Value;
+
+CONST MaxIdentLength = 255;
+
+CONST MaxStringLength = 1023;
+
+TYPE Symbol = (
+  (* reserved words *)
+  AndSym,            (* AND *)
+  ArraySym,          (* ARRAY *)
+  BeginSym,          (* BEGIN *)
+  BySym,             (* BY *)
+  CaseSym,           (* CASE *)
+  ConstSym,          (* CONST *)
+  DefinitionSym,     (* DEFINITION *)
+  DivSym,            (* DIV *)
+  DoSym,             (* DO *)
+  ElseSym,           (* ELSE *)
+  ElsifSym,          (* ELSIF *)
+  EndSym,            (* END *)
+  ExitSym,           (* EXIT *)
+  ExportSym,         (* EXPORT *)
+  ForSym,            (* FOR *)
+  FromSym,           (* FROM *)
+  IfSym,             (* IF *)
+  ImplementationSym, (* IMPLEMENTATION *)
+  ImportSym,         (* IMPORT *)
+  InSym,             (* IN *)
+  LoopSym,           (* LOOP *)
+  ModSym,            (* MOD *)
+  ModuleSym,         (* MODULE *)
+  NotSym,            (* NOT *)
+  OfSym,             (* OF *)
+  OrSym,             (* OR *)
+  PointerSym,        (* POINTER *)
+  PrivateSym,        (* PRIVATE *)
+  ProcedureSym,      (* PROCEDURE *)
+  QualifiedSym,      (* QUALIFIED *)
+  RecordSym,         (* RECORD *)
+  RepeatSym,         (* REPEAT *)
+  ReturnSym,         (* RETURN *)
+  SetSym,            (* SET *)
+  StringSym,         (* deprecated *)
+  ThenSym,           (* THEN *)
+  ToSym,             (* TO *)
+  TypeSym,           (* TYPE *)
+  UntilSym,          (* UNTIL *)
+  VarSym,            (* VAR *)
+  WhileSym,          (* WHILE *)
+  WithSym,           (* WITH *)
+
+  (* special symbols *)
+  LeftparSym,        (* ( *)
+  RightparSym,       (* ) *)
+  MulopSym,          (* * *)
+  PlusSym,           (* + *)
+  CommaSym,          (* , *)
+  MinusSym,          (* - *)
+  PointSym,          (* . *)
+  RangeSym,          (* .. *)
+  RealDivSym,        (* / *)
+  NotEqualSym,       (* # *)
+  ColonSym,          (* : *)
+  DoubleColonSym,    (* :: *)
+  BecomesSym,        (* := *)
+  SemicolonSym,      (* ; *)
+  LessSym,           (* < *)
+  LessEqualSym,      (* <= *)
+  EqualSym,          (* = *)
+  GreaterSym,        (* > *)
+  GreaterEqualSym,   (* >= *)
+  LeftBrackSym,      (* [ *)
+  RightBrackSym,     (* ] *)
+  RefSym,            (* ^ *)
+  LeftSetBrackSym,   (* { *)
+  CaseSepSym,        (* | *)
+  RightSetBrackSym,  (* } *)
+
+  OptionSym,
+  IdentSym,
+  IntConstSym,
+  RealConstSym,
+  StringConstSym,
+  CharConstSym,
+  EofSym,
+  ErrorSym);
+     
+TYPE Ident = POINTER TO IdentDescription;
+  (* should be opaque, but then "=" cannot be used *)
+
+TYPE IdentRepresentation = POINTER TO CHAR;
+
+TYPE IdentDescription = RECORD
+  ReprStart     : IdentRepresentation;
+  ReprLength    : SHORTCARD;
+  object        : ADDRESS (* Place holder for DfTable.Object *);
+  CollisionList : Ident;
+  sym           : Symbol;
+END; (* IdentRepresentation *)
+
+TYPE IdentList = POINTER TO IdentListElem;
+
+TYPE IdentListElem = RECORD
+  ident    : Ident;
+  pos      : SourcePosition;
+  reexport : BOOLEAN;
+  next     : IdentList
+END; (* IdentListElem *)
+
+VAR
+  CurSym : Symbol;
+  (* Class of last symbol recognized by GetSym.  *)
+
+  CurPos   : SourcePosition;
+  (* Source Position of CurPos.  *)
+
+  CurValue : Value;
+  (* Value of CurPos
+	 - defined if CurSym IN [IntConstSym,RealConstSym,StringConstSym].*)
+
+  CurIdent : Ident;
+  (* Ident represented by CurSym
+	 - defined if CurSym=IdentSym. *)
+
+  ErrorIdent : Ident;
+  (* Error identifier, '<ErrorIdent>'. *)
+
+PROCEDURE GetSym;
+  (* Advances to next token in input stream.
+     The attributes of this token are stored
+     in CurSym, CurPos, CurVal, CurIdent.  *) 
+
+PROCEDURE ReadFirstLine;
+  (* Reads first line of source file
+   - to be called before first call of GetSym *)
+
+PROCEDURE CloseSourceFile;
+  (* Close source file
+    - to be called only if not all tokens (including EOF) will be read. *)
+
+PROCEDURE GetIdentRepr ( id : Ident; VAR str : ARRAY OF CHAR );
+  (* str := representation of id *)
+
+PROCEDURE CreateIdent ( VAR id  : Ident; VAR str : ARRAY OF CHAR );
+  (* id := ident representing str *)
+
+PROCEDURE CreateIdentFromBuffer
+  ( VAR id : Ident; VAR buf: ARRAY OF CHAR; high : SHORTCARD );
+  (* buf[0..high] contains the representation of an identifier.
+     Retursn the corresponding Ident in id *)
+
+PROCEDURE PutAssoc ( id : Ident; assoc : ADDRESS );
+  (* Associate assoc with identifier id. *)
+
+PROCEDURE GetAssoc (id : Ident; VAR assoc : ADDRESS );
+  (* Returns the current association of identifier id in assoc. *)
+
+PROCEDURE InitTokens;
+  (* Initialisation. *)
+
+END SuTokens.

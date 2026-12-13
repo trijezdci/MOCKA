@@ -1,0 +1,21 @@
+(******************************************************************************)
+(* Copyright (c) 1988 by GMD Karlruhe, Germany                                *)
+(* Gesellschaft fuer Mathematik und Datenverarbeitung                         *)
+(* (German National Research Center for Computer Science)                     *)
+(* Forschungsstelle fuer Programmstrukturen an Universitaet Karlsruhe         *)
+(* All rights reserved.                                                       *)
+(******************************************************************************)
+
+FOREIGN MODULE Exceptions;
+
+  FROM SYSTEM IMPORT
+    ADDRESS;
+
+  TYPE
+    Exception = ARRAY [1 .. 32] OF ADDRESS; (* PRIVATE *)
+
+  PROCEDURE SetJmp (VAR exc : Exception) : LONGINT;
+
+  PROCEDURE LongJmp (VAR exc : Exception; val : LONGINT);
+
+END Exceptions.

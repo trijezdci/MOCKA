@@ -1,0 +1,29 @@
+#!/bin/sh
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+REPO_ROOT=$(dirname "$SCRIPT_DIR")
+
+case "$(uname -s)" in
+  Darwin)
+    BIN="$REPO_ROOT/bin/mocka2612-mach"
+    TARGET_FLAG="-mach"
+    SYS_LIB="$REPO_ROOT/mach64/lib"
+    RTS_DIR="$REPO_ROOT/mach64/m2rts"
+    ;;
+  *)
+    BIN="$REPO_ROOT/bin/mocka2612-amd64"
+    TARGET_FLAG="-elf"
+    SYS_LIB="$REPO_ROOT/lib"
+    RTS_DIR="$REPO_ROOT/m2rts"
+    ;;
+esac
+
+exec "$BIN" \
+  "$TARGET_FLAG" \
+  -nowarn \
+  -asm "$SCRIPT_DIR/asm" \
+  -link "$SCRIPT_DIR/link" \
+  -syslib "$SYS_LIB" \
+  -d "$RTS_DIR" \
+  "$@"
+
+# EOF

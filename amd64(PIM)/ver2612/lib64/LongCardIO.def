@@ -1,0 +1,52 @@
+(*!m2pim+mocka*) (* Copyright (C) 2026 by Benjamin Kowarsch *)
+
+DEFINITION MODULE LongCardIO;
+
+(* Console IO library for Type LONGCARD *)
+
+FROM NumStatus IMPORT Status;
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  LongCardIO.Read(n, stat)
+ * --------------------------------------------------------------------------
+ * Read unformatted decimal number from console and pass it in n.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Read ( VAR n : LONGCARD; VAR stat : Status );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  LongCardIO.Write(n)
+ * --------------------------------------------------------------------------
+ * Write n as a decimal number unformatted to console.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE Write ( n : LONGCARD );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  LongCardIO.WriteHex(n)
+ * --------------------------------------------------------------------------
+ * Write LONGCARD n as radix-16 number to console.
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE WriteHex ( n : LONGCARD );
+
+
+(* --------------------------------------------------------------------------
+ * Procedure:  LongCardIO.WriteF(fmt, n)
+ * --------------------------------------------------------------------------
+ * Write n formatted to console following format fmt.
+ *
+ * fmt | radix    | formatting       | digit grouping
+ * ----+----------+------------------+---------------
+ * ',' | decimal  | comma separated  | 3 digits 
+ * '.' | decimal  | period separated | 3 digits
+ * 'x' | radix-16 | '0x' prefixed    | 8 digits
+ * ----------------------------------------------------------------------- *)
+
+PROCEDURE WriteF ( fmt : CHAR; n : LONGCARD );
+
+
+END LongCardIO.

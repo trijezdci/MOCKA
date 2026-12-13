@@ -1,0 +1,51 @@
+#!/bin/sh
+
+# wrapper for the BEG backend generator
+
+set -e
+
+if [ $# -lt 1 ]; then
+  echo "Usage: $0 <file.cgd> [outdir]" >&2
+  exit 1
+fi
+
+cgd="$1"
+outdir="${2:-.}"
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+BEG_DIR="$(cd "$SCRIPT_DIR/../bin/beg" && pwd)"
+
+BEG="$BEG_DIR/Beg"
+DOTTOOL="$BEG_DIR/dottool"
+
+tmpdir=$(mktemp -d /tmp/beg.XXXXXX)
+trap 'rm -rf "$tmpdir"' EXIT
+
+PATH="$BEG_DIR:$PATH" "$BEG" "$cgd" "$tmpdir"
+
+"$DOTTOOL" < "$tmpdir/Emit.mi" > "$tmpdir/Emit.mod"
+rm -f "$tmpdir/Emit.mi" "$tmpdir/Stat.md" "$tmpdir/Stat.def"
+
+for f in "$tmpdir"/*.md; do
+  [ -e "$f" ] || continue
+  base=$(basename "$f" .md)
+  mv "$f" "$tmpdir/$base.def"
+done
+
+for f in "$tmpdir"/*.mi; do
+  [ -e "$f" ] || continue
+  base=$(basename "$f" .mi)
+  mv "$f" "$tmpdir/$base.mod"
+done
+
+mkdir -p "$outdir"
+for f in "$tmpdir"/*; do
+  base=$(basename "$f")
+  if [ -f "$outdir/$base" ] && cmp -s "$f" "$outdir/$base"; then
+    :
+  else
+    echo "Updated $outdir/$base"
+    mv "$f" "$outdir/$base"
+  fi
+done
+# EOF
