@@ -51,8 +51,8 @@ The transitional 64-bit compiler will be used for the development and bootstrapp
 where
 
 * `SHORTCARD` -> `CARDINAL16` and `SHORTINT` -> `INTEGER16`
-* `CARDINAL` -> `CARDINAL32 and `INTEGER` -> `INTEGER32`
-* `LONGCARD` -> `CARDINAL64 and `LONGINT` -> `INTEGER64`
+* `CARDINAL` -> `CARDINAL32` and `INTEGER` -> `INTEGER32`
+* `LONGCARD` -> `CARDINAL64` and `LONGINT` -> `INTEGER64`
 
 ### Number Literals
 
