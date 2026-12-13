@@ -46,6 +46,7 @@ For a feature overview refer to the [32-bit compiler's README page](../x86(PIM)/
 * add DWARF debugging support for MacOS
 * add pervasive functions `LENGTH`, `INT` and `FRAC`
 * permit standalone definition modules without implementation
+* remove `LREAL.s` runtime library, change call sites to using `VAL`
 
 **Status:** December 13th, 2026
 
