@@ -5,10 +5,6 @@ Transitional **64-bit Port** of the 32-bit MOCKA Modula-2 Compiler System, origi
 ## Purpose
 The transitional 64-bit compiler will be used for the development and bootstrapping of the next generation 64-bit MOCKA compiler toolchain, implementing Modula-2 R10.
 
-## Features
-The transitional 64-bit compiler has feature parity with the 32-bit compiler.
-
-For a feature overview refer to the [32-bit compiler's README page](../x86(PIM)/ver2610/README.md)
 
 ## Target Architecture
 * AMD x86-64
@@ -30,12 +26,15 @@ For a feature overview refer to the [32-bit compiler's README page](../x86(PIM)/
 
 * repository: [ver2612](./ver2612)
 * change log: [CHANGES.md](./ver2612/CHANGES.md)
+* feature parity with the 32-bit compiler version 2610
 
 
 ## Language
 
 ### Base Dialect
 * 3rd edition of Wirth's Programming in Modula-2 (aka PIM3)
+
+## Extensions
 
 ### GMD Extensions
 * `%` pragmas
