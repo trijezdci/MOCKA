@@ -21,7 +21,7 @@ A **fully operational** 32-bit compiler derived from the original GMD compiler. 
 For details visit the [x86(PIM) README](./x86(PIM)/README.md) page.
 
 ### amd64(PIM) ###
-A featue parity 64-bit port of the 32-bit compiler with a backend for AMD64. The backend work is still **under development**. It will serve as a bootstrap tool for the development of a next generation 64-bit compiler.
+A **fully operational** 64-bit compiler derived from the 32-bit compiler with support for ELF (Linux, BSD) and Mach-O (macOS) binary format on AMD64. It will serve as a development tool for the next generation 64-bit compiler.
 
 For details visit the [amd64(PIM) README](./amd64(PIM)/README.md) page.
 
@@ -36,11 +36,10 @@ For details visit the [MOCKA64 README](./MOCKA64/README.md) page.
 
 ### 32-bit Phase Out ###
 
-The GMD compiler implemented a now outdated version of the Modula-2 language that has not been updated in 40 years and lacks modern facilities and support for Unicode. The compiler itself is entirely dependent on an IR that was designed specifically for 1980's 32-bit architectures and it has acquired significant technical debt. As a result, it makes little sense to invest time and effort into maintaining and updating the existing code base beyond that which has already been done so far. The current version 2610 will thus be the last 32-bit release. Once its 64-bit port has been bootstrapped, it will be retired and its repo will be archived.
-
+The GMD compiler implemented a now outdated version of the Modula-2 language that has not been updated in 40 years and lacks modern facilities and support for Unicode. The compiler itself is entirely dependent on an IR that was designed specifically for 1980's 32-bit architectures and it has acquired significant technical debt. As a result, it makes little sense to invest time and effort into maintaining and updating the existing code base beyond that which has already been done so far. Version 2610 will thus be the last 32-bit release.
 ### 64-bit Transition ###
 
-Work is currently under way to port the 32-bit compiler to 64-bit by replacing the i386 backend with an AMD64 backend. To this end, the existing i386 BEG code generator descriptionwill be used as a template and modified to a drop in AMD64 replacement. The resulting 64-bit compiler will have feature parity with the 32-bit compiler. It will be transitional only. Its primary purpose is to serve as a bootstrap tool for the development of a series of next generation 64-bit compilers based on Modula-2 R10. When the first next generation compiler has been bootstrapped, the transitional compiler will also be retired and its repository archived.
+The 64-bit compiler has been derivd from the 32-bit compiler by replacing the i386 backend with an AMD64 backend. To this end, the existing i386 BEG code generator description has been used as a template and modified to a drop in AMD64 replacement. The resulting 64-bit compiler has feature parity with the 32-bit compiler. The compiler will be transitional. Its primary purpose is to serve as a development and bootstrap tool for a series of next generation 64-bit compilers based on Modula-2 R10. When the first next generation compiler has been bootstrapped, the transitional compiler will also be retired and its repository archived.
 
 ### Next Generation MOCKA on 64-bit
 
