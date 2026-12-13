@@ -90,8 +90,7 @@ DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
 * syntax in support of re-export on import has been added
 
 ```modula-2
-DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
-(* This module can only be imported by the modules in the client list *)
+IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 ```
 
 ### Utilities
