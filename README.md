@@ -39,7 +39,7 @@ For details visit the [MOCKA64 README](./MOCKA64/README.md) page.
 The GMD compiler implemented a now outdated version of the Modula-2 language that has not been updated in 40 years and lacks modern facilities and support for Unicode. The compiler itself is entirely dependent on an IR that was designed specifically for 1980's 32-bit architectures and it has acquired significant technical debt. As a result, it makes little sense to invest time and effort into maintaining and updating the existing code base beyond that which has already been done so far. Version 2610 will thus be the last 32-bit release.
 ### 64-bit Transition ###
 
-The 64-bit compiler has been derivd from the 32-bit compiler by replacing the i386 backend with an AMD64 backend. To this end, the existing i386 BEG code generator description has been used as a template and modified to a drop in AMD64 replacement. The resulting 64-bit compiler has feature parity with the 32-bit compiler. The compiler will be transitional. Its primary purpose is to serve as a development and bootstrap tool for a series of next generation 64-bit compilers based on Modula-2 R10. When the first next generation compiler has been bootstrapped, the transitional compiler will also be retired and its repository archived.
+The 64-bit compiler has been derived from the 32-bit compiler by replacing the i386 backend with an AMD64 backend. To this end, the existing i386 BEG code generator description has been used as a template and modified to a drop in AMD64 replacement. The resulting 64-bit compiler has feature parity with the 32-bit compiler. The compiler will be transitional. Its primary purpose is to serve as a development and bootstrap tool for a series of next generation 64-bit compilers based on Modula-2 R10. When the first next generation compiler has been bootstrapped, the transitional compiler will also be retired and its repository archived.
 
 ### Next Generation MOCKA on 64-bit
 
@@ -49,11 +49,11 @@ Although this will be based on a pre-existing front-end and the backend code wil
 
 ### What About Backwards Compatibility? ###
 
-Most of the legacy Modula-2 code has long been migrated to other languages. There is very little left that requires consideration. And where such legacy code exists, a migration of 64-bit will almost certainly require a migration effort anyhow. The most common use case is to run example programs from the existing Modula-2 literature. To bridge the differences in syntax, source-to-source translation tools can be used. There is no need to burden the compiler with backwards compatibility. The current MOCKA version 2610 includes such a translation tool. Eternal backwards compatibility is the mother of all evil in software.
+Most of the legacy Modula-2 code has long been migrated to other languages. There is very little left that requires consideration. And where such legacy code exists, a migration of 64-bit will almost certainly require a migration effort anyhow. The most common use case is to run example programs from the existing Modula-2 literature. To bridge the differences in syntax, source-to-source translation tools can be used. There is no need to burden the compiler with backwards compatibility. MOCKA versions 2610 (x86) and 2612 (amd64) include such a translation tool. Eternal backwards compatibility is the mother of all evil in software.
 
 ### Work In Progress
 
-README files in this repository are being edited. (status Dec 7, 2026)
+README files in this repository are being edited. (status Dec 13, 2026)
 
 ---
 
