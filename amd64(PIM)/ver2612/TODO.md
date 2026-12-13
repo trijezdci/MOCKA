@@ -13,5 +13,6 @@
 * change `SIZE` to `SYSTEM.SIZE` and `SYSTEM.TSIZE` to `TSIZE`
 
 ### Removals ###
-* remove `LREAL.s` runtime library, change call sites to using `VAL`
+* remove `LREAL.s` runtime library, change call sites to use `VAL`
+
 +++
