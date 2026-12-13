@@ -93,14 +93,15 @@ DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
 IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 ```
 
-### Utilities
+## Utilities
 
 * Modula-2 Template Engine (m2te)
-* SyntaxViz, creats syntax diagrams from EBNF
 * Formatter, a source code formatting utility
+* SyntaxViz, creates syntax diagrams from EBNF
 * a conversion utility to convert source files containing removed syntax
 
 ## What work remains to be done
+
 * add DWARF debugging support for MacOS
 * add pervasive functions `LENGTH()`, `INT()` and `FRAC()`
 * permit standalone definition modules without implementation
