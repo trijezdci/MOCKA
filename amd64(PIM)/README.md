@@ -8,7 +8,7 @@ The transitional 64-bit compiler will be used for the development and bootstrapp
 ## Features
 The transitional 64-bit compiler has feature parity with the 32-bit compiler.
 
-For an overview refer to the [32-bit compiler's README page](../x86(PIM)/ver2610/README.md)
+For a feature overview refer to the [32-bit compiler's README page](../x86(PIM)/ver2610/README.md)
 
 ## Target Architecture
 * AMD x86-64
