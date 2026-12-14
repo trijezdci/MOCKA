@@ -1,23 +1,22 @@
 #!/bin/sh
-
 set -e
 
 FORMAT="elf"
 DEBUG=""
-
 while [ $# -gt 0 ]; do
   case "$1" in
-    -elf)  FORMAT="elf"; shift ;;
+    -elf) FORMAT="elf"; shift ;;
     -mach) FORMAT="mach"; shift ;;
-    -g)    DEBUG="-g"; shift ;;
-    *)     break ;;
+    -g) DEBUG="-g"; shift ;;
+    *) break ;;
   esac
 done
 
 BASE="$1"
-
 if [ "$FORMAT" = "mach" ]; then
   exec clang -c -arch x86_64 $DEBUG -o "$BASE.o" "$BASE.s"
+elif [ "$(uname -s)" = "FreeBSD" ]; then
+  exec ${CC:-cc} -c $DEBUG -o "$BASE.o" "$BASE.s"
 else
   exec /usr/bin/as -W --64 $DEBUG -o "$BASE.o" "$BASE.s"
 fi

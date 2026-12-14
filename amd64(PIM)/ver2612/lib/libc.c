@@ -1,4 +1,3 @@
 /* foo */
-
 /* just for mtc */
-BEGIN_libc(){}
+void BEGIN_libc(void){}

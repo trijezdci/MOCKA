@@ -13,9 +13,26 @@ cd "$RTS_DIR"
 rm -f *.sym *.dep *.o
 
 echo "*** assembling m2rts runtime support ***"
-for mod in $RTS_ASM; do
-  /usr/bin/as --64 --noexecstack -o "$mod.o" "$mod.s"
-done
+case "$(uname -s)" in
+  FreeBSD)
+    sed 's/__errno_location/__error/g' M2RTS.s > M2RTS.bsd.s
+    ${CC:-cc} -c -o M2RTS.o M2RTS.bsd.s
+    rm -f M2RTS.bsd.s
+    for mod in BitShift BitOp Exceptions LREAL; do
+      ${CC:-cc} -c -o "$mod.o" "$mod.s"
+    done
+    ;;
+  Darwin)
+    for mod in $RTS_ASM; do
+      clang -arch x86_64 -c -o "$mod.o" "$mod.s"
+    done
+    ;;
+  *)
+    for mod in $RTS_ASM; do
+      /usr/bin/as --64 --noexecstack -o "$mod.o" "$mod.s"
+    done
+    ;;
+esac
 
 echo "*** compiling m2rts interfaces with $("$DEVTOOLS_DIR/mocka64" -version) ***"
 for mod in $RTS_DEFS; do
