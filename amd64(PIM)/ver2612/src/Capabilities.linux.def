@@ -1,0 +1,12 @@
+DEFINITION MODULE Capabilities;
+
+(* OS Toolchain Capabilities for Linux *)
+
+TYPE
+  DebugFormat = ( DWARF, STABS );
+  DebugFormats = SET OF DebugFormat;
+CONST
+  DefaultDebugFormat = STABS;
+  LinkerDebugFormats = { DWARF, STABS };
+END Capabilities.
+

@@ -1,0 +1,10 @@
+DEFINITION MODULE DefaultOpts;
+
+(* Compiler Option Defaults for BSD *)
+
+TYPE
+  BinaryFormat = ( Elf, Mach );
+CONST
+  DefaultBinaryFormat = Elf;
+END DefaultOpts.
+

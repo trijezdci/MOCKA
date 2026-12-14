@@ -1,0 +1,12 @@
+DEFINITION MODULE Capabilities;
+
+(* OS Toolchain Capabilities for MacOS *)
+
+TYPE
+  DebugFormat = ( DWARF, STABS );
+  DebugFormats = SET OF DebugFormat;
+CONST
+  DefaultDebugFormat = DWARF;
+  LinkerDebugFormats = { DWARF };
+END Capabilities.
+
