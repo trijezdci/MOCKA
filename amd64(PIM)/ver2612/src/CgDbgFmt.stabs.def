@@ -1,0 +1,7 @@
+DEFINITION MODULE CgDbgFmt;
+(* Code Generator Debug Format for Linux *)
+TYPE
+  DebugFormatType = ( DWARF, STABS, XCOFF );
+CONST
+  DebugFormat = STABS;
+END CgDbgFmt.

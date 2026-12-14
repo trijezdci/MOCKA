@@ -30,8 +30,8 @@ FROM SuBase IMPORT
   Libraries, Enabled, SetOption, ShowOptions,
   NameOfSourceFile, LibraryDirectory, ShowPublicOptions;  (* HE 2/90 *)
 
-FROM CgBase IMPORT
-  MachOption;
+FROM CgDbgFmt IMPORT
+  DebugFormatType, DebugFormat;
   
 FROM InOut IMPORT
   Done, Read,ReadString,  Write, WriteString, WriteLn, WriteBf, WriteCard;
@@ -224,8 +224,8 @@ BEGIN (* ScanArgs *)
     END; (* IF *)
     INC(ArgIndex); GetArg (ArgIndex, arg);
   END; (* LOOP *)
-  (* Debug option currently only available with ELF *)
-  IF Enabled(MachOption) THEN
+  (* STABS debug output currently only supported when DebugFormat = STABS *)
+  IF DebugFormat # STABS THEN
     SetOption("nog", ok);
     SetOption("nogc", ok);
     SetOption("noge", ok);

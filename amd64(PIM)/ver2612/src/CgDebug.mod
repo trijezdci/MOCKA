@@ -42,7 +42,7 @@ FROM DfTable  IMPORT
 
 FROM CgBase   IMPORT ElfOption, MachOption;
 
-FROM DefaultOpts IMPORT BinaryFormat, DefaultBinaryFormat;
+FROM CgDbgFmt IMPORT DebugFormatType, DebugFormat;
 
 VAR DebugConstOption, DebugEnumOption : CARDINAL;
 
@@ -1010,8 +1010,8 @@ BEGIN
 END LastLineNumberDebug;
 
 BEGIN
-  (* Debugging option currently only available for ELF *)
-  DefineOption (DebugOption,      'g',  DefaultBinaryFormat = Elf, TRUE);
-  DefineOption (DebugConstOption, 'gc', DefaultBinaryFormat = Elf, TRUE);
-  DefineOption (DebugEnumOption,  'ge', DefaultBinaryFormat = Elf, TRUE)
+  (* STABS debugging currently only available when DebugFormat = STABS *)
+  DefineOption (DebugOption,      'g',  DebugFormat = STABS, TRUE);
+  DefineOption (DebugConstOption, 'gc', DebugFormat = STABS, TRUE);
+  DefineOption (DebugEnumOption,  'ge', DebugFormat = STABS, TRUE)
 END CgDebug.

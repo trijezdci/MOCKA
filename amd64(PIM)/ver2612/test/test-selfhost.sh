@@ -8,14 +8,21 @@ case "$(uname -s)" in
   Darwin)
     TARGET_FLAG="-mach"
     DEF_OPTS="DefaultOpts.darwin.def"
+    DBG_FMT="CgDbgFmt.dwarf.def"
+    ;;
+  FreeBSD)
+    TARGET_FLAG="-elf"
+    DEF_OPTS="DefaultOpts.bsd.def"
+    DBG_FMT="CgDbgFmt.dwarf.def"
     ;;
   *)
     TARGET_FLAG="-elf"
     DEF_OPTS="DefaultOpts.linux.def"
+    DBG_FMT="CgDbgFmt.stabs.def"
     ;;
 esac
 
-MODS="VersionInfo DefaultOpts CgAssOut CgUtilities DfFiles MockaArgs MockaBind MockaComp MockaMake MockaShell PaDecls SuErrors SuValues SuAlloc3 SuAlloc2 SuAlloc GcgStorage CgBase SuBase CgTypeMap SuTokens CgMobil FileName SuTree PaSymSets IR DfTable RegAlloc Prints GcgTab Emit TrStmts TrBase PaBodies DfScopes CgDebug TrStProc TrSets TrParam TrExpr TrDesig TrCompat"
+MODS="VersionInfo DefaultOpts CgDbgFmt CgAssOut CgUtilities DfFiles MockaArgs MockaBind MockaComp MockaMake MockaShell PaDecls SuErrors SuValues SuAlloc3 SuAlloc2 SuAlloc GcgStorage CgBase SuBase CgTypeMap SuTokens CgMobil FileName SuTree PaSymSets IR DfTable RegAlloc Prints GcgTab Emit TrStmts TrBase PaBodies DfScopes CgDebug TrStProc TrSets TrParam TrExpr TrDesig TrCompat"
 
 "$REPO_ROOT/src/bootstrap-mocka64.sh"
 
@@ -30,6 +37,7 @@ cd "$WORKDIR"
 rm -f *.def *.mod *.sym *.dep *.o *.s *_errors Mocka
 cp -p "$REPO_ROOT/src/"*.def "$REPO_ROOT/src/"*.mod .
 cp -p "$DEF_OPTS" DefaultOpts.def
+  cp -p "$DBG_FMT" CgDbgFmt.def
 
 for mod in $MODS; do
   echo "*** [stage4] compiling $mod.def ***"

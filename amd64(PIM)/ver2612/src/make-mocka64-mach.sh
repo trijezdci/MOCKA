@@ -100,10 +100,11 @@ for mod in $LIB64_MODS; do
 done
 
 # compile compiler modules
-MODULES="VersionInfo DefaultOpts CgAssOut CgUtilities DfFiles MockaArgs MockaBind MockaComp MockaMake MockaShell PaDecls SuErrors SuValues SuAlloc3 SuAlloc2 SuAlloc GcgStorage CgBase SuBase CgTypeMap SuTokens CgMobil FileName SuTree PaSymSets IR DfTable RegAlloc Prints GcgTab Emit TrStmts TrBase PaBodies DfScopes CgDebug TrStProc TrSets TrParam TrExpr TrDesig TrCompat"
+MODULES="VersionInfo DefaultOpts CgDbgFmt CgAssOut CgUtilities DfFiles MockaArgs MockaBind MockaComp MockaMake MockaShell PaDecls SuErrors SuValues SuAlloc3 SuAlloc2 SuAlloc GcgStorage CgBase SuBase CgTypeMap SuTokens CgMobil FileName SuTree PaSymSets IR DfTable RegAlloc Prints GcgTab Emit TrStmts TrBase PaBodies DfScopes CgDebug TrStProc TrSets TrParam TrExpr TrDesig TrCompat"
 cp "$SRC_DIR"/*.def "$SRC_DIR"/*.mod "$OUT_DIR/src/"
 cd "$OUT_DIR/src"
 cp DefaultOpts.darwin.def DefaultOpts.def
+cp CgDbgFmt.dwarf.def CgDbgFmt.def
 for mod in $MODULES; do
   echo "*** compiling [src] $mod.def ***"
   "$MOCKA" -mach -nog -d "$OUT_DIR/m2rts" -d "$OUT_DIR/lib" -d "$OUT_DIR/lib64" -d "$OUT_DIR/src" -s "$mod"
