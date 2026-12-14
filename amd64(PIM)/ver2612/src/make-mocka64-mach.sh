@@ -105,6 +105,7 @@ cp "$SRC_DIR"/*.def "$SRC_DIR"/*.mod "$OUT_DIR/src/"
 cd "$OUT_DIR/src"
 cp DefaultOpts.darwin.def DefaultOpts.def
 cp CgDbgFmt.dwarf.def CgDbgFmt.def
+cp CgDebug.dwarf.mod CgDebug.mod
 for mod in $MODULES; do
   echo "*** compiling [src] $mod.def ***"
   "$MOCKA" -mach -nog -d "$OUT_DIR/m2rts" -d "$OUT_DIR/lib" -d "$OUT_DIR/lib64" -d "$OUT_DIR/src" -s "$mod"

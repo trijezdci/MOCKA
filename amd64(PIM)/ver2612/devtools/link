@@ -39,7 +39,11 @@ if [ -f "$RTS_DIR/BitOp.o" ]; then
 fi
 
 if [ "$FORMAT" = "mach" ]; then
-  exec clang -arch x86_64 $DEBUG -o "$PRG" $LIB_OBJS $EXTRA_OBJS "$@"
+  clang -arch x86_64 $DEBUG -o "$PRG" $LIB_OBJS $EXTRA_OBJS "$@"
+  if [ "$DEBUG" = "-g" ] && command -v dsymutil >/dev/null 2>&1; then
+    dsymutil "$PRG"
+  fi
+  exit 0
 elif [ "$(uname -s)" = "FreeBSD" ]; then
   exec ${CC:-cc} -no-pie $DEBUG -o "$PRG" $LIB_OBJS $EXTRA_OBJS "$@" -lm
 else

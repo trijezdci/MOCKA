@@ -16,14 +16,17 @@ case "$(uname -s)" in
   Darwin)
     cp -p DefaultOpts.darwin.def DefaultOpts.def
     cp -p CgDbgFmt.dwarf.def CgDbgFmt.def
+    cp -p CgDebug.dwarf.mod CgDebug.mod
     ;;
   FreeBSD)
     cp -p DefaultOpts.bsd.def DefaultOpts.def
     cp -p CgDbgFmt.dwarf.def CgDbgFmt.def
+    cp -p CgDebug.dwarf.mod CgDebug.mod
     ;;
   *)
     cp -p DefaultOpts.linux.def DefaultOpts.def
     cp -p CgDbgFmt.stabs.def CgDbgFmt.def
+    cp -p CgDebug.stabs.mod CgDebug.mod
     ;;
 esac
 

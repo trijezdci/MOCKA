@@ -224,11 +224,13 @@ BEGIN (* ScanArgs *)
     END; (* IF *)
     INC(ArgIndex); GetArg (ArgIndex, arg);
   END; (* LOOP *)
-  (* STABS debug output currently only supported when DebugFormat = STABS *)
+  (* Constant and enum debug options currently only supported with STABS *)
   IF DebugFormat # STABS THEN
-    SetOption("nog", ok);
     SetOption("nogc", ok);
     SetOption("noge", ok);
+  END; (* IF *)
+  IF (DebugFormat # STABS) AND (DebugFormat # DWARF) THEN
+    SetOption("nog", ok);
   END; (* IF *)
   AppendCon(Libraries^," "); AppendCon(Libraries^,DefaultLib);
   IF show THEN

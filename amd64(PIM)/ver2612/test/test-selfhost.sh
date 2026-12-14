@@ -9,16 +9,19 @@ case "$(uname -s)" in
     TARGET_FLAG="-mach"
     DEF_OPTS="DefaultOpts.darwin.def"
     DBG_FMT="CgDbgFmt.dwarf.def"
+    DBG_MOD="CgDebug.dwarf.mod"
     ;;
   FreeBSD)
     TARGET_FLAG="-elf"
     DEF_OPTS="DefaultOpts.bsd.def"
     DBG_FMT="CgDbgFmt.dwarf.def"
+    DBG_MOD="CgDebug.dwarf.mod"
     ;;
   *)
     TARGET_FLAG="-elf"
     DEF_OPTS="DefaultOpts.linux.def"
     DBG_FMT="CgDbgFmt.stabs.def"
+    DBG_MOD="CgDebug.stabs.mod"
     ;;
 esac
 
@@ -38,6 +41,7 @@ rm -f *.def *.mod *.sym *.dep *.o *.s *_errors Mocka
 cp -p "$REPO_ROOT/src/"*.def "$REPO_ROOT/src/"*.mod .
 cp -p "$DEF_OPTS" DefaultOpts.def
   cp -p "$DBG_FMT" CgDbgFmt.def
+  cp -p "$DBG_MOD" CgDebug.mod
 
 for mod in $MODS; do
   echo "*** [stage4] compiling $mod.def ***"
