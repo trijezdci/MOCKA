@@ -7,12 +7,15 @@
 
 ### New Features ###
 * DWARF debugging support for MacOS
-* add pervasive functions `LENGTH`, `INT` and `FRAC`
+* add pervasive functions `LENGTH`, `SGN()`, `INT` and `FRAC`
 
 ### Syntax Changes ###
 * change `SIZE` to `SYSTEM.SIZE` and `SYSTEM.TSIZE` to `TSIZE`
 
 ### Removals ###
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
+
+### Documentation ###
+* rewrite the MOCKA User Manual
 
 +++
