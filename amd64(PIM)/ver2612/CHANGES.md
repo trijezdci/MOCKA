@@ -11,9 +11,9 @@
 * i386 backend replaced with AMD64 backend
 * runtime support libraries rewritten for AMD64
 * backend integration
-* 32-bit cross-compiler
-* self-hosting 64-bit compiler
-* bootstrapping build-script
-* self-host test-script
+* cross-compiler for Linux 32-bit (derived from ver2610)
+* self-hosting 64-bit compilers for Linux, BSD and MacOS
+* bootstrap, build and test scripts for Linux, BSD and MacOS
+* minimal DWARF debugging support (line numbers & procedures)
 
 +++

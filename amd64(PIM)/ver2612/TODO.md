@@ -6,7 +6,7 @@
 * fix bug, where `BYTE`/`WORD` constants cannot be cast to `BOOLEAN` nor `CHAR`
 
 ### New Features ###
-* DWARF debugging support for MacOS
+* full DWARF v4 debugging support
 * add pervasive functions `LENGTH`, `SGN()`, `INT` and `FRAC`
 
 ### Syntax Changes ###

@@ -102,7 +102,7 @@ IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 
 ## What work remains to be done
 
-* add DWARF debugging support for MacOS
+* full DWARF v4 debugging support
 * add pervasive functions `LENGTH()`, `SGN()`, `INT()` and `FRAC()`
 * permit standalone definition modules without implementation
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
