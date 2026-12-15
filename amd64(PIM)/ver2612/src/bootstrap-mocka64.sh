@@ -10,21 +10,21 @@ case "$(uname -s)" in
     DEF_OPTS="DefaultOpts.darwin.def"
     DBG_FMT="CgDbgFmt.dwarf.def"
     DBG_MOD="CgDebug.dwarf.mod"
-    FINAL_BIN="$REPO_ROOT/bin/mocka2612-mach"
+    FINAL_BIN="$REPO_ROOT/bin/mocka2612-mach-amd64"
     ;;
   FreeBSD)
     TARGET_FLAG="-elf"
     DEF_OPTS="DefaultOpts.bsd.def"
     DBG_FMT="CgDbgFmt.dwarf.def"
     DBG_MOD="CgDebug.dwarf.mod"
-    FINAL_BIN="$REPO_ROOT/bin/mocka2612-amd64"
+    FINAL_BIN="$REPO_ROOT/bin/mocka2612-bsd-amd64"
     ;;
   *)
     TARGET_FLAG="-elf"
     DEF_OPTS="DefaultOpts.linux.def"
     DBG_FMT="CgDbgFmt.stabs.def"
     DBG_MOD="CgDebug.stabs.mod"
-    FINAL_BIN="$REPO_ROOT/bin/mocka2612-amd64"
+    FINAL_BIN="$REPO_ROOT/bin/mocka2612-linux-amd64"
     ;;
 esac
 

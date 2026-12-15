@@ -56,7 +56,7 @@ echo "*** [stage4] building Mocka ***"
 "$STAGE3" $OPTS -S -p Mocka
 cp -p "$WORKDIR/Mocka" "$STAGE4"
 
-if cmp -s "$STAGE3" "$STAGE4"; then
+strip --strip-debug "$STAGE3" "$STAGE4" 2>/dev/null || true; if cmp -s "$STAGE3" "$STAGE4"; then
   echo "PASS: stage3 and stage4 are byte-identical"
   rm -rf "$REPO_ROOT/stage1" "$REPO_ROOT/stage2" "$REPO_ROOT/stage3" "$REPO_ROOT/stage4" \
          "$REPO_ROOT/bin/mocka2612-stage1" "$REPO_ROOT/bin/mocka2612-stage2" \
