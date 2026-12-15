@@ -20,6 +20,10 @@ The transitional 64-bit compiler will be used for the development and bootstrapp
 
 * GNU General Public License Version 2 (GPL2)
 
+## Documentation
+
+* [MOCKA User Manual (2026)](https://github.com/trijezdci/MOCKA/wiki#mocka-user-manual-2026)
+
 ## Latest Version
 
 ### Version 2612

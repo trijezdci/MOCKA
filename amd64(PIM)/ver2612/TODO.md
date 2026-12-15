@@ -16,6 +16,6 @@
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
 
 ### Documentation ###
-* rewrite the MOCKA User Manual
+* rewrite the MOCKA User Manual (work in progress)
 
 +++
