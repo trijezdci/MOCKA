@@ -1,0 +1,118 @@
+(*!m2pim+mocka*)
+
+(* ---------------------------------------------------------------------------
+ * MOCKA Modula-2 Curses, Version 1.2
+ *
+ * Copyright (c) 2010-2026 Benjamin Kowarsch
+ *
+ * Licensed under the GNU Lesser General Public License Version 2 (LGPL2)
+ * ------------------------------------------------------------------------ *)
+
+DEFINITION MODULE Curses;
+
+(* Modula-2 Interface to the Curses Library *)
+
+(* ---------------------------------------------------------------------------
+ * Curses Status
+ * ------------------------------------------------------------------------ *)
+
+TYPE Status =
+  ( Success,            (* Operation completed successfully *)
+    Failure,            (* General or underlying ncurses error *)
+    NotInitialised,     (* Use before Init or after End *)
+    AlreadyInitialised, (* Init called when already active *)
+    OutOfBounds,        (* Cursor row/col >= maxRows/maxCols *)
+    NoInput );          (* Non-blocking read returned no key *)
+
+
+(* ---------------------------------------------------------------------------
+ * Curses Modes, Attributes & Keys
+ * ------------------------------------------------------------------------ *)
+
+TYPE Mode = ( Cooked, CBreak, Raw );
+
+TYPE Attribute = ( Normal, Bold, Underline, Reverse );
+
+TYPE Key =
+  ( KeyChar, KeyUp, KeyDown, KeyLeft, KeyRight, KeyHome, KeyEnd,
+    KeyPageUp, KeyPageDown, KeyBackspace, KeyDelete, KeyEnter, KeyEscape,
+    KeyF1, KeyF2, KeyF3, KeyF4, KeyF5, KeyF6, KeyF7, KeyF8, KeyF9, KeyF10,
+    KeyF11, KeyF12, KeyNone ); (* KeyNone when non-blocking and no input *)
+    
+(* ---------------------------------------------------------------------------
+ * procedure:  Curses.Init( status )
+ * ---------------------------------------------------------------------------
+ *
+ * Initialises the curses system and returns the status in <status>. *)
+
+PROCEDURE Init ( VAR status : Status );
+
+(* ---------------------------------------------------------------------------
+ * Input Control
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE SetMode ( mode : Mode; VAR status : Status );
+PROCEDURE mode () : Mode;
+
+PROCEDURE SetEcho     ( enable : BOOLEAN; VAR status : Status );
+PROCEDURE SetKeypad   ( enable : BOOLEAN; VAR status : Status );
+PROCEDURE SetBlocking ( enable : BOOLEAN; VAR status : Status );
+
+(* ---------------------------------------------------------------------------
+ * Cursor Appearance
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE SetCursorVisible ( visible : BOOLEAN; VAR status : Status );
+PROCEDURE SetAttribute     ( attr : Attribute; VAR status : Status );
+
+(* ---------------------------------------------------------------------------
+ * Extended Key Input 
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE GetKey ( VAR key : Key; VAR ch : CHAR; VAR status : Status );
+
+(* ---------------------------------------------------------------------------
+ * Positioning 
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE maxRows () : CARDINAL;
+PROCEDURE maxCols () : CARDINAL;
+
+PROCEDURE SetCursor ( row, col : CARDINAL; VAR status : Status );
+PROCEDURE row () : CARDINAL;
+PROCEDURE col () : CARDINAL;
+
+(* ---------------------------------------------------------------------------
+ * Buffered I/O
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE PutChar ( ch : CHAR; VAR status : Status );
+PROCEDURE GetChar ( VAR ch : CHAR; VAR status : Status );
+PROCEDURE PutString ( str : ARRAY OF CHAR; VAR status : Status );
+PROCEDURE GetString ( VAR str : ARRAY OF CHAR; VAR status : Status );
+PROCEDURE Refresh ( VAR status : Status );
+
+(* ---------------------------------------------------------------------------
+ * Unbuffered I/O
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE WriteChar ( ch : CHAR; VAR status : Status );
+PROCEDURE WriteString ( str : ARRAY OF CHAR; VAR status : Status );
+
+(* ---------------------------------------------------------------------------
+ * Clearance
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE Erase ( VAR status : Status );
+
+PROCEDURE Clear         ( VAR status : Status );
+PROCEDURE ClearToEOL    ( VAR status : Status );
+PROCEDURE ClearToBottom ( VAR status : Status );
+
+(* ---------------------------------------------------------------------------
+ * End Session
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE End ( VAR status : Status );
+
+END Curses.

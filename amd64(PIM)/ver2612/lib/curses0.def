@@ -1,0 +1,78 @@
+(*!m2pim+mocka*)
+
+(* ---------------------------------------------------------------------------
+ * MOCKA Modula-2 Curses, Version 1.2
+ *
+ * Copyright (c) 2010-2026 Benjamin Kowarsch
+ *
+ * Licensed under the GNU Lesser General Public License Version 2 (LGPL2)
+ * ------------------------------------------------------------------------ *)
+
+FOREIGN DEFINITION MODULE curses0 PRIVATE TO Curses;
+
+(* Low-level Modula-2 Interface to the ncurses Library *)
+
+FROM SYSTEM IMPORT ADDRESS;
+
+TYPE Window = ADDRESS;
+
+(* ---------------------------------------------------------------------------
+ * Session & Mode Control (direct libncurses exports)
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE initscr  () : Window;
+PROCEDURE endwin   () : INTEGER32;
+
+PROCEDURE cbreak   () : INTEGER32;
+PROCEDURE nocbreak () : INTEGER32;
+PROCEDURE raw      () : INTEGER32;
+PROCEDURE noraw    () : INTEGER32;
+
+PROCEDURE echo     () : INTEGER32;
+PROCEDURE noecho   () : INTEGER32;
+
+PROCEDURE keypad   ( win : Window; bf : BOOLEAN ) : INTEGER32;
+PROCEDURE nodelay  ( win : Window; bf : BOOLEAN ) : INTEGER32;
+
+(* ---------------------------------------------------------------------------
+ * Cursor Visibility & Attributes (direct libncurses exports)
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE curs_set  ( visibility : INTEGER32 ) : INTEGER32;
+
+PROCEDURE wattr_on  ( win : Window; attrs : CARDINAL32; opts : ADDRESS ) : INTEGER32;
+PROCEDURE wattr_off ( win : Window; attrs : CARDINAL32; opts : ADDRESS ) : INTEGER32;
+
+(* ---------------------------------------------------------------------------
+ * Screen Bounds & Cursor Position (direct libncurses functions, no macros)
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE getmaxy ( win : Window ) : INTEGER32;
+PROCEDURE getmaxx ( win : Window ) : INTEGER32;
+PROCEDURE getcury ( win : Window ) : INTEGER32;
+PROCEDURE getcurx ( win : Window ) : INTEGER32;
+
+PROCEDURE wmove   ( win : Window; y, x : INTEGER32 ) : INTEGER32;
+
+(* ---------------------------------------------------------------------------
+ * Input & Output (direct libncurses exports)
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE wgetch   ( win : Window ) : INTEGER32;
+PROCEDURE wgetnstr ( win : Window; str : ADDRESS; n : INTEGER32 ) : INTEGER32;
+
+PROCEDURE waddch   ( win : Window; ch : CARDINAL32 ) : INTEGER32;
+PROCEDURE waddnstr ( win : Window; str : ADDRESS; n : INTEGER32 ) : INTEGER32;
+
+PROCEDURE wrefresh ( win : Window ) : INTEGER32;
+
+(* ---------------------------------------------------------------------------
+ * Clearance (direct libncurses exports)
+ * ------------------------------------------------------------------------ *)
+
+PROCEDURE werase    ( win : Window ) : INTEGER32;
+PROCEDURE wclear    ( win : Window ) : INTEGER32;
+PROCEDURE wclrtoeol ( win : Window ) : INTEGER32;
+PROCEDURE wclrtobot ( win : Window ) : INTEGER32;
+
+END curses0.
