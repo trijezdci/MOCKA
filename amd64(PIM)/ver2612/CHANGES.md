@@ -16,4 +16,6 @@
 * bootstrap, build and test scripts for Linux, BSD and MacOS
 * minimal DWARF debugging support (line numbers & procedures)
 
+### Documentation
+* created updated MOCKA User Manual (Gihub wiki)
 +++

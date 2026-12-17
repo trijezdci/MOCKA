@@ -104,15 +104,23 @@ IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 * SyntaxViz, creates syntax diagrams from EBNF
 * a conversion utility to convert source files containing removed syntax
 
+## Documentation
+
+* Updated MOCKA User Manual (wiki version)
+
+## Release Packages
+
+* released packages for FreeBSD (ports). Linux (.deb), and MacOS (.pkg) 
+
 ## What work remains to be done
 
+* add Unicode support (3 stages)
 * full DWARF v4 debugging support
 * add pervasive functions `LENGTH()`, `SGN()`, `INT()` and `FRAC()`
 * permit standalone definition modules without implementation
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
-* rewrite the MOCKA User's Manual
 
-**Status:** December 14th, 2026
+**Status:** December 17th, 2026
 
 \[END OF FILE\]
 

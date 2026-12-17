@@ -2,10 +2,11 @@
 
 ### Bugs and Inconsistencies ###
 * fix bug, where exit code is always 0 even after compiler error
-* fix bug, where const/type only `.def` modules require empty `.mod`
+* fix quirk, where const/type only `.def` modules require empty `.mod`
 * fix bug, where `BYTE`/`WORD` constants cannot be cast to `BOOLEAN` nor `CHAR`
 
 ### New Features ###
+* add Unicode support (3 stages)
 * full DWARF v4 debugging support
 * add pervasive functions `LENGTH`, `SGN()`, `INT` and `FRAC`
 
@@ -16,6 +17,5 @@
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
 
 ### Documentation ###
-* rewrite the MOCKA User Manual (work in progress)
-
+* create PDF from the updated MOCKA User Manual (wiki version)
 +++
