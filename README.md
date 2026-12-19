@@ -53,7 +53,7 @@ Most of the legacy Modula-2 code has long been migrated to other languages. Ther
 
 ### Work In Progress
 
-README files in this repository are being edited. (status Dec 13, 2026)
+Addition of full Unicode support in the 64-bit compiler. (status Dec 18, 2026)
 
 ---
 
