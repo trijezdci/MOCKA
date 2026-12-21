@@ -97,6 +97,16 @@ DEFINITION MODULE PrivateAPI PRIVATE TO ClientA, ClientB, ClientC;
 IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 ```
 
+## Unicode Support
+
+Full Unicode support natively in the 64-bit compiler
+
+* pervasive type `UNICHAR` with value range `[ 0u0 .. 0u10FFF]`
+* pervasive function `UCHR()` to return a unichar value by code point
+* pervasice function `LENGTH()` to return the length of character strings
+* radix-16 (hexadecimal) numeric charater code literals with prefix `0u`
+* additional I/O library procedures for `UNICHAR` and `ARRAY OF UNICHAR`
+
 ## Utilities
 
 * Modula-2 Template Engine (m2te)
@@ -114,9 +124,8 @@ IMPORT Foo+, Bar+, Baz; (* Foo and Bar are re-exported on import *)
 
 ## What work remains to be done
 
-* add Unicode support (3 stages)
 * full DWARF v4 debugging support
-* add pervasive functions `LENGTH()`, `SGN()`, `INT()` and `FRAC()`
+* add pervasive functions `SGN()`, `INT()` and `FRAC()`
 * permit standalone definition modules without implementation
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
 

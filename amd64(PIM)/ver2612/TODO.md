@@ -6,9 +6,8 @@
 * fix bug, where `BYTE`/`WORD` constants cannot be cast to `BOOLEAN` nor `CHAR`
 
 ### New Features ###
-* add Unicode support (3 stages)
 * full DWARF v4 debugging support
-* add pervasive functions `LENGTH`, `SGN()`, `INT` and `FRAC`
+* add pervasive functions `SGN()`, `INT` and `FRAC`
 
 ### Syntax Changes ###
 * change `SIZE` to `SYSTEM.SIZE` and `SYSTEM.TSIZE` to `TSIZE`

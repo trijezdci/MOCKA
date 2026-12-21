@@ -21,7 +21,7 @@ A **fully operational** 32-bit compiler derived from the original GMD compiler. 
 For details visit the [x86(PIM) README](./x86(PIM)/README.md) page.
 
 ### amd64(PIM) ###
-A **fully operational** 64-bit compiler derived from the 32-bit compiler with support for ELF (Linux, BSD) and Mach-O (macOS) binary format on AMD64. It will serve as a development tool for the next generation 64-bit compiler.
+A **fully operational** 64-bit compiler derived from the 32-bit compiler with support for ELF (Linux, BSD) and Mach-O (macOS) binary format on AMD64. and full native Unicode support. It will serve as a development tool for the next generation 64-bit compiler.
 
 For details visit the [amd64(PIM) README](./amd64(PIM)/README.md) page.
 
@@ -53,7 +53,8 @@ Most of the legacy Modula-2 code has long been migrated to other languages. Ther
 
 ### Work In Progress
 
-Addition of full Unicode support in the 64-bit compiler. (status Dec 18, 2026)
+Additional library modules. (status Dec 21, 2026)
+
 
 ---
 
