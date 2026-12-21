@@ -129,7 +129,7 @@ Full Unicode support natively in the 64-bit compiler
 * permit standalone definition modules without implementation
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
 
-**Status:** December 17th, 2026
+**Status:** December 21th, 2026
 
 \[END OF FILE\]
 
