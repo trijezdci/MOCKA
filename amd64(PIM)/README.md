@@ -126,10 +126,9 @@ Full Unicode support natively in the 64-bit compiler
 
 * full DWARF v4 debugging support
 * add pervasive functions `SGN()`, `INT()` and `FRAC()`
-* permit standalone definition modules without implementation
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
 
-**Status:** December 21th, 2026
+**Status:** December 22th, 2026
 
 \[END OF FILE\]
 

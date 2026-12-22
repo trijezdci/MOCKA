@@ -53,7 +53,7 @@ Most of the legacy Modula-2 code has long been migrated to other languages. Ther
 
 ### Work In Progress
 
-Additional library modules. (status Dec 21, 2026)
+Additional library modules. (status Dec 22, 2026)
 
 
 ---
