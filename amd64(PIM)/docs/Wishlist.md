@@ -44,11 +44,11 @@
 * enables static allocation of  opaque types
 
 
-## Add <*GENLIB...*> Pragma
+## Add `<*GENLIB...*>` Pragma
 
 ### Objective
 
-* implement <*GENLIB...*> pragma for make utility
+* implement `<*GENLIB...*>` pragma for make utility
 
 ### Rationale
 
