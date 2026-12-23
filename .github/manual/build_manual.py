@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+import glob
+import os
+import re
+import sys
+from pathlib import Path
+import markdown
+from pygments.formatters import HtmlFormatter
+from weasyprint import HTML
+
+WIKI_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("wiki-temp")
+OUTPUT_PDF = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("MOCKA-User-Manual.pdf")
+TEMPLATE_PATH = Path(__file__).parent / "cover_colophon.html"
+
+def sort_key(filepath):
+    name = os.path.basename(filepath).lower()
+    if name == "home.md":
+        return (0, name)
+    if "appendix" in name:
+        return (2, name)
+    if "reference" in name:
+        return (3, name)
+    return (1, name)
+
+def slug_to_id(slug: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_-]+", "-", slug).strip("-").lower()
+
+def resolve_wiki_links(md_text: str) -> str:
+    # 1. Convert [[Label|Page]] or [[Page]] wiki syntax to standard Markdown links
+    def convert_wikilink(match):
+        inner = match.group(1).strip()
+        if "|" in inner:
+            label, target = [part.strip() for part in inner.split("|", 1)]
+        else:
+            label, target = inner, inner.replace(" ", "-")
+        return f"[{label}]({target})"
+
+    md_text = re.sub(r"\[\[([^\]]+)\]\]", convert_wikilink, md_text)
+
+    # 2. Rewrite relative [Label](Target) links to internal PDF #anchors
+    def rewrite_link(match):
+        label, target = match.group(1), match.group(2).strip()
+        if target.startswith(("http://", "https://", "mailto:")):
+            return match.group(0)
+        if target.startswith("#"):
+            return f"[{label}](#{slug_to_id(target[1:])})"
+
+        parts = target.split("#", 1)
+        page_slug = parts[0].removesuffix(".md")
+        anchor = slug_to_id(parts[1]) if len(parts) > 1 and parts[1] else slug_to_id(page_slug)
+        return f"[{label}](#{anchor})"
+
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", rewrite_link, md_text)
+
+def main():
+    pygments_css = HtmlFormatter(style="bw").get_style_defs(".codehilite")
+
+    md = markdown.Markdown(
+        extensions=["codehilite", "fenced_code", "tables", "toc"],
+        extension_configs={"codehilite": {"guess_lang": False}},
+    )
+
+    chapters_html = []
+    for filepath in sorted(glob.glob(str(WIKI_DIR / "*.md")), key=sort_key):
+        filename = os.path.basename(filepath)
+        if filename.startswith("_"):
+            continue
+
+        with open(filepath, "r", encoding="utf-8") as f:
+            md_text = f.read()
+
+        # Normalize ```modula-2 code fences to ```modula2 for Pygments
+        md_text = re.sub(r"(?im)^([ \t]*```)[ \t]*modula-2\b", r"\1modula2", md_text)
+
+        # Resolve cross-page links to internal PDF #anchors
+        md_text = resolve_wiki_links(md_text)
+
+        md.reset()
+        body = md.convert(md_text)
+        section_id = slug_to_id(Path(filename).stem)
+        chapters_html.append(f'<section class="chapter" id="{section_id}">{body}</section>')
+
+    body_css = f"""
+    <style>
+      @page content {{
+        size: A4 portrait;
+        margin: 24mm 22mm 22mm 22mm;
+        @top-left {{
+          content: "MOCKA Modula-2 Compiler System — User Manual";
+          font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
+          font-size: 8pt;
+          color: #444444;
+          border-bottom: 0.5pt solid #888888;
+          padding-bottom: 2mm;
+        }}
+        @top-right {{
+          content: "Release 2612";
+          font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
+          font-size: 8pt;
+          color: #444444;
+          border-bottom: 0.5pt solid #888888;
+          padding-bottom: 2mm;
+        }}
+        @bottom-right {{
+          content: "Page " counter(page) " of " counter(pages);
+          font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
+          font-size: 8pt;
+          color: #444444;
+        }}
+      }}
+
+      .wiki-body {{
+        page: content;
+        counter-reset: page 1;
+        page-break-before: always;
+        break-before: page;
+        font-size: 9.8pt;
+        line-height: 1.52;
+      }}
+
+      .chapter {{
+        page-break-before: always;
+        break-before: page;
+      }}
+
+      .chapter:first-child {{
+        page-break-before: auto;
+        break-before: auto;
+      }}
+
+      .wiki-body h1 {{
+        font-size: 18pt;
+        font-weight: 700;
+        border-bottom: 1.5pt solid #000000;
+        padding-bottom: 2mm;
+        margin-top: 0;
+        margin-bottom: 4mm;
+        page-break-after: avoid;
+        break-after: avoid;
+      }}
+
+      .wiki-body h2 {{
+        font-size: 13pt;
+        font-weight: 700;
+        margin-top: 6mm;
+        margin-bottom: 3mm;
+        page-break-after: avoid;
+        break-after: avoid;
+      }}
+
+      .wiki-body h3 {{
+        font-size: 11pt;
+        font-weight: 700;
+        margin-top: 4.5mm;
+        margin-bottom: 2mm;
+        page-break-after: avoid;
+        break-after: avoid;
+      }}
+
+      .wiki-body p {{
+        margin-bottom: 3mm;
+      }}
+
+      .wiki-body ul, .wiki-body ol {{
+        margin-left: 6mm;
+        margin-bottom: 3mm;
+      }}
+
+      .wiki-body li {{
+        margin-bottom: 1.2mm;
+      }}
+
+      .wiki-body pre, .codehilite pre {{
+        font-family: "Liberation Mono", "DejaVu Sans Mono", Menlo, Monaco, Consolas, monospace;
+        font-size: 8.5pt;
+        line-height: 1.4;
+        background-color: #f7f7f7;
+        border-left: 2pt solid #000000;
+        padding: 3mm 4mm;
+        margin: 3mm 0 4mm 0;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        break-inside: avoid;
+      }}
+
+      .wiki-body code {{
+        font-family: "Liberation Mono", "DejaVu Sans Mono", Menlo, Monaco, Consolas, monospace;
+        font-size: 8.8pt;
+      }}
+
+      .wiki-body table {{
+        width: 100%;
+        border-collapse: collapse;
+        margin: 3mm 0 4mm 0;
+        break-inside: avoid;
+      }}
+
+      .wiki-body th {{
+        font-size: 8.5pt;
+        font-weight: 700;
+        text-align: left;
+        border-top: 1pt solid #000000;
+        border-bottom: 1pt solid #000000;
+        padding: 1.8mm 2mm;
+      }}
+
+      .wiki-body td {{
+        font-size: 8.8pt;
+        border-bottom: 0.5pt solid #888888;
+        padding: 1.8mm 2mm;
+        vertical-align: top;
+      }}
+
+      .wiki-body a {{
+        color: #000000;
+        text-decoration: none;
+      }}
+
+      {pygments_css}
+    </style>
+    """
+
+    template_html = TEMPLATE_PATH.read_text(encoding="utf-8")
+    combined_html = template_html.replace("</head>", f"{body_css}\n</head>")
+    combined_html = combined_html.replace(
+        "</body>",
+        f'<div class="wiki-body">\n{"".join(chapters_html)}\n</div>\n</body>',
+    )
+
+    HTML(string=combined_html, base_url=str(WIKI_DIR.resolve())).write_pdf(str(OUTPUT_PDF))
+    print(f"Built {OUTPUT_PDF} from {len(chapters_html)} wiki pages.")
+
+if __name__ == "__main__":
+    main()
+

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MOCKA Modula-2 Compiler System — User Manual (Cover &amp; Colophon)</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 24mm 22mm 22mm 22mm;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Helvetica Neue", Helvetica, "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
+    color: #000000;
+    background-color: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* =========================================================
+     PAGE 1: DEC-INSPIRED TECHNICAL MANUAL COVER
+     ========================================================= */
+  .cover-page {
+    width: 100%;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .top-rule-thick {
+    height: 4.5pt;
+    background-color: #000000;
+    width: 100%;
+    margin-bottom: 3pt;
+  }
+
+  .top-rule-thin {
+    height: 1pt;
+    background-color: #000000;
+    width: 100%;
+    margin-bottom: 14mm;
+  }
+
+  .doc-category {
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 6mm;
+  }
+
+  .main-title {
+    font-size: 32pt;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin-bottom: 5mm;
+  }
+
+  .subtitle {
+    font-size: 18pt;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    margin-bottom: 10mm;
+  }
+
+  .mid-rule {
+    height: 1.5pt;
+    background-color: #000000;
+    width: 48mm;
+    margin-bottom: 8mm;
+  }
+
+  .meta-line {
+    font-size: 11pt;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 2.5mm;
+  }
+
+  .meta-sub {
+    font-size: 9.5pt;
+    font-weight: 400;
+    color: #222222;
+  }
+
+  .cover-spacer {
+    height: 115mm;
+  }
+
+  .bottom-block {
+    border-top: 1pt solid #000000;
+    padding-top: 4mm;
+  }
+
+  .bottom-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .bottom-table td {
+    font-size: 8.5pt;
+    line-height: 1.4;
+    vertical-align: top;
+  }
+
+  .bottom-left {
+    text-align: left;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .bottom-right {
+    text-align: right;
+    font-weight: 400;
+  }
+
+  /* =========================================================
+     PAGE 2: VERSO / COLOPHON & PROVENANCE
+     ========================================================= */
+  .verso-page {
+    width: 100%;
+    padding-top: 4mm;
+  }
+
+  .verso-header {
+    font-size: 11pt;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding-bottom: 3mm;
+    border-bottom: 1.5pt solid #000000;
+    margin-bottom: 7mm;
+  }
+
+  .verso-section {
+    margin-bottom: 6.5mm;
+    break-inside: avoid;
+  }
+
+  .verso-label {
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 2mm;
+  }
+
+  .verso-text {
+    font-size: 9.2pt;
+    line-height: 1.5;
+    color: #111111;
+  }
+
+  .verso-text p {
+    margin-bottom: 2.2mm;
+  }
+
+  .copyright-block {
+    border-left: 2pt solid #000000;
+    padding-left: 3.5mm;
+    margin-top: 1.5mm;
+  }
+
+  .copyright-entry {
+    margin-bottom: 2.5mm;
+    font-size: 9pt;
+    line-height: 1.45;
+  }
+
+  .copyright-entry:last-child {
+    margin-bottom: 0;
+  }
+
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1.5mm;
+  }
+
+  .history-table th {
+    font-size: 7.8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-align: left;
+    padding: 1.8mm 2mm 1.8mm 0;
+    border-top: 1pt solid #000000;
+    border-bottom: 1pt solid #000000;
+  }
+
+  .history-table td {
+    font-size: 8.8pt;
+    line-height: 1.42;
+    padding: 2mm 3mm 2mm 0;
+    border-bottom: 0.5pt solid #888888;
+    vertical-align: top;
+  }
+
+  .dist-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .dist-table td {
+    font-size: 9.2pt;
+    line-height: 1.55;
+    vertical-align: top;
+    padding: 0 3mm 1.2mm 0;
+  }
+
+  .dist-key {
+    width: 22%;
+    font-weight: 700;
+  }
+
+  .verso-spacer {
+    height: 10mm;
+  }
+
+  .verso-footer {
+    border-top: 1pt solid #000000;
+    padding-top: 3mm;
+    font-size: 8pt;
+    line-height: 1.45;
+    color: #222222;
+  }
+
+  .mono {
+    font-family: "Liberation Mono", "DejaVu Sans Mono", Menlo, Monaco, Consolas, monospace;
+    font-size: 8.5pt;
+  }
+</style>
+</head>
+<body>
+
+  <!-- PAGE 1: COVER PAGE -->
+  <div class="cover-page">
+    <div class="top-rule-thick"></div>
+    <div class="top-rule-thin"></div>
+
+    <div class="doc-category">Software Documentation &bull; Reference &amp; User Guide</div>
+
+    <div class="main-title">MOCKA Modula-2<br>Compiler System</div>
+    <div class="subtitle">User Manual</div>
+
+    <div class="mid-rule"></div>
+
+    <div class="meta-line">Release 2612 &mdash; December 2026</div>
+    <div class="meta-sub">For Mocka64 2612 (amd64)・FreeBSD・Linux・macOS</div>
+
+    <div class="cover-spacer"></div>
+
+    <div class="bottom-block">
+      <table class="bottom-table">
+        <tr>
+          <td class="bottom-left">MOCKA DOCUMENTATION SERIES</td>
+          <td class="bottom-right">Document Revision: 2612-UM</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- PAGE 2: VERSO / COLOPHON -->
+  <div class="verso-page">
+    <div class="verso-header">MOCKA Modula-2 Compiler System &mdash; User Manual</div>
+
+    <div class="verso-section">
+      <div class="verso-label">Edition &amp; Document Identification</div>
+      <div class="verso-text">
+        <p><strong>Release 2612</strong> (Document Revision 2612-UM) &mdash; December 2026</p>
+        <p>Target Systems: Mocka64 2612 (amd64) on FreeBSD, Linux, and macOS</p>
+      </div>
+    </div>
+
+    <div class="verso-section">
+      <div class="verso-label">Maintainer &amp; Editorial Responsibility</div>
+      <div class="verso-text">
+        <p><strong>Current Maintainer &amp; Revision Editor:</strong> Benjamin Kowarsch (<span class="mono">https://github.com/trijezdci</span>)</p>
+        <p><strong>Original Origin &amp; Editorial Contact:</strong> Originally published by GMD Forschungsstelle an der Universit&auml;t Karlsruhe, Institut f&uuml;r Programm- und Datenstrukturen, Zirkel 2, D-76131 Karlsruhe, Germany (editorial contact: Thilo Gaul).</p>
+      </div>
+    </div>
+
+    <div class="verso-section">
+      <div class="verso-label">Copyright Provenance &amp; Derivative Work Notice</div>
+      <div class="verso-text">
+        <p>This manual is a revised derivative work based on the original <em>GMD Modula System MOCKA User Manual</em> (edition dated January 22, 1999), updated for 64-bit architectures, contemporary POSIX environments, and native Unicode language extensions.</p>
+        <div class="copyright-block">
+          <div class="copyright-entry">
+            <strong>Copyright &copy; 1988&ndash;2000</strong> by GMD Gesellschaft f&uuml;r Mathematik und Datenverarbeitung, Ehemalige GMD Forschungsstelle an der Uni Karlsruhe (German National Research Center for Computer Science, Former GMD Research Lab at the University of Karlsruhe).
+          </div>
+          <div class="copyright-entry">
+            <strong>Copyright &copy; 2001&ndash;2018</strong> by Fraunhofer-Gesellschaft zur F&ouml;rderung der angewandten Forschung (Fraunhofer Society for the Advancement of Applied Research).
+          </div>
+          <div class="copyright-entry">
+            <strong>Partial Copyright &copy; 2026</strong> by Benjamin Kowarsch, MOCKA Maintainer (<span class="mono">https://github.com/trijezdci</span>).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="verso-section">
+      <div class="verso-label">Publication &amp; Revision History</div>
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th style="width: 22%;">Edition / Date</th>
+            <th style="width: 30%;">Origin / Maintainer</th>
+            <th style="width: 48%;">Scope &amp; Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>GMD Edition<br>January 22, 1999</td>
+            <td>GMD Forschungsstelle<br>an der Uni Karlsruhe</td>
+            <td>Original <em>GMD Modula System MOCKA User Manual</em> for 32-bit platforms.</td>
+          </tr>
+          <tr>
+            <td>Release 2612<br>December 2026</td>
+            <td>Benjamin Kowarsch<br><span class="mono">github_com/trijezdci</span></td>
+            <td>Revised derivative manual for Mocka64 2612 (amd64) on FreeBSD, Linux, and macOS, covering native 32-bit <span class="mono">UNICHAR</span> support and modern tooling.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="verso-section">
+      <div class="verso-label">Online Documentation &amp; Source Repository</div>
+      <div class="verso-text">
+        <table class="dist-table">
+          <tr>
+            <td class="dist-key">Online Manual:</td>
+            <td><span class="mono">https://trijezdci.codeberg.page/MOCKA</span></td>
+          </tr>
+          <tr>
+            <td class="dist-key">Source Code:</td>
+            <td><span class="mono">https://github.com/trijezdci/MOCKA</span></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="verso-spacer"></div>
+
+    <div class="verso-footer">
+      All trademarks and product names mentioned in this manual are the property of their respective owners. Notice of correction or suggested improvements should be submitted via the project repository issue tracker.
+    </div>
+  </div>
+
+</body>
+</html>
+

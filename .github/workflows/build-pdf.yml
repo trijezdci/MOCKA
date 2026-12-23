@@ -22,7 +22,7 @@ jobs:
       - name: Generate PDF with WeasyPrint
         run: |
           pip install markdown pygments weasyprint
-          python3 .github/workflows/build_pdf.py
+          python3 .github/manual/build_manual.py wiki-temp MOCKA-User-Manual.pdf
           mkdir -p "amd64(PIM)/docs"
           mv MOCKA-User-Manual.pdf "amd64(PIM)/docs/MOCKA User Manual (2026).pdf"
 
