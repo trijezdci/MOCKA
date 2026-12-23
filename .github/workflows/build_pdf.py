@@ -40,17 +40,70 @@ full_html = f"""<!DOCTYPE html>
   @page {{
     size: A4;
     margin: 22mm 20mm 22mm 20mm;
-    @top-right {{ content: "MOCKA User Manual (2026)"; font-size: 9pt; color: #666; }}
-    @bottom-center {{ content: counter(page); font-size: 9pt; color: #666; }}
+    @top-right {{
+      content: "MOCKA User Manual (2026)";
+      font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+      font-size: 8.5pt;
+      color: #666;
+    }}
+    @bottom-center {{
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+      font-size: 8.5pt;
+      color: #555;
+    }}
   }}
-  body {{ font-family: Georgia, serif; font-size: 10.5pt; line-height: 1.55; color: #111; }}
-  h1, h2, h3 {{ font-family: sans-serif; page-break-after: avoid; }}
+  @page :first {{
+    @top-right {{ content: none; }}
+  }}
+  body {{
+    font-family: "Liberation Sans", "DejaVu Sans", Helvetica, Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.6;
+    color: #1f2328;
+  }}
+  h1, h2, h3, h4 {{
+    font-family: "Liberation Sans", "DejaVu Sans", Helvetica, Arial, sans-serif;
+    color: #111;
+    page-break-after: avoid;
+  }}
+  h1 {{ border-bottom: 1px solid #d0d7de; padding-bottom: 4px; }}
+  h2 {{ border-bottom: 1px solid #eaeef2; padding-bottom: 3px; }}
+  a {{
+    color: #5c3a21;
+    text-decoration: none;
+  }}
   .chapter {{ page-break-before: always; }}
   .chapter:first-child {{ page-break-before: auto; }}
-  pre {{ background: #f8f8f8; padding: 8px 10px; border: 1px solid #ccc; font-size: 8.5pt; white-space: pre-wrap; word-wrap: break-word; }}
-  code {{ font-family: monospace; }}
-  table {{ border-collapse: collapse; width: 100%; font-size: 9.5pt; }}
-  th, td {{ border: 1px solid #ccc; padding: 6px; text-align: left; }}
+  pre {{
+    background: #f6f8fa;
+    padding: 8px 10px;
+    border: 1px solid #d0d7de;
+    border-radius: 4px;
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 8.5pt;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }}
+  code {{
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 9pt;
+  }}
+  table {{
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 9.5pt;
+    margin: 12px 0;
+  }}
+  th, td {{
+    border: 1px solid #d0d7de;
+    padding: 6px 8px;
+    text-align: left;
+  }}
+  th {{
+    background: #f6f8fa;
+  }}
   {pygments_css}
 </style>
 </head>
