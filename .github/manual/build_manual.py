@@ -49,15 +49,19 @@ def get_ordered_wiki_files(wiki_dir: Path) -> list[Path]:
     return ordered_files
 
 def normalize_markdown(text: str) -> str:
-    # Normalize CRLF and non-breaking spaces
-    text = text.replace("\(\r\\)n", "\n").replace("\(\r\)", "\n").replace("\u00a0", " ")
+    text = text.replace("\(\(\r\)\\)n", "\n").replace("\(\r\)", "\n").replace("\u00a0", " ")
 
     parts = re.split(r"(```[\s\S]*?```)", text)
     for i in range(0, len(parts), 2):
         chunk = parts[i]
 
-        # 1. Strip wiki bottom navigation bars (« Chapter X | Table of Contents | ... »)
-        chunk = re.sub(r"(?m)^\s*(?:«|&laquo;|<<).*Table of Contents.*\$", "", chunk)
+        # 1. Strip wiki bottom navigation lines containing Table of Contents
+        lines = chunk.splitlines()
+        cleaned_lines = [
+            line for line in lines
+            if not ("Table of Contents" in line and ("|" in line or "«" in line or "&laquo;" in line))
+        ]
+        chunk = "\n".join(cleaned_lines)
 
         # 2. Ensure blank line before bullet lists following a paragraph
         chunk = re.sub(r"([^\n])\n([ \t]*[\*\-\+][ \t]+)", r"\1\n\n\2", chunk)
@@ -138,8 +142,9 @@ def main():
           font-size: 8pt;
           color: #444444;
           border-bottom: 0.75pt solid #888888;
-          padding-bottom: 2mm;
-          margin-bottom: 4mm;
+          padding-bottom: 1.5mm;
+          margin-bottom: 6mm;
+          vertical-align: bottom;
           width: 75%;
           text-align: left;
         }}
@@ -149,8 +154,9 @@ def main():
           font-size: 8pt;
           color: #444444;
           border-bottom: 0.75pt solid #888888;
-          padding-bottom: 2mm;
-          margin-bottom: 4mm;
+          padding-bottom: 1.5mm;
+          margin-bottom: 6mm;
+          vertical-align: bottom;
           width: 25%;
           text-align: right;
         }}
@@ -160,8 +166,9 @@ def main():
           font-size: 7.5pt;
           color: #555555;
           border-top: 0.75pt solid #888888;
-          padding-top: 2mm;
-          margin-top: 4mm;
+          padding-top: 1.5mm;
+          margin-top: 6mm;
+          vertical-align: top;
           width: 75%;
           text-align: left;
         }}
@@ -171,8 +178,9 @@ def main():
           font-size: 8pt;
           color: #444444;
           border-top: 0.75pt solid #888888;
-          padding-top: 2mm;
-          margin-top: 4mm;
+          padding-top: 1.5mm;
+          margin-top: 6mm;
+          vertical-align: top;
           width: 25%;
           text-align: right;
         }}
@@ -298,4 +306,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
