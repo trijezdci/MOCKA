@@ -31,6 +31,9 @@ The future next generation 64-bit MOCKA compiler implementing [Modula-2 R10](htt
 
 For details visit the [MOCKA64 README](./MOCKA64/README.md) page.
 
+### Online Documentation ###
+
+* [MOCKA User Manual (2026)](https://trijezdci.codeberg.page/MOCKA/index.html)
 
 ## Where Do We Go From Here?
 

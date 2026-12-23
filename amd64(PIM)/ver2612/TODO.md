@@ -13,6 +13,4 @@
 ### Removals ###
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
 
-### Documentation ###
-* create PDF from the updated MOCKA User Manual (wiki version)
 +++
