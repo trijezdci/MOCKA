@@ -60,7 +60,7 @@ for filepath in sorted(glob.glob("wiki-temp/*.md")):
     name_no_ext = os.path.splitext(filename)[0]
     
     with open(filepath, "r", encoding="utf-8") as f:
-        md_text = fix_links(f.read())
+        md_text = re.sub(r"(?im)^([ \t]*```)[ \t]*modula-2\b", r"\1modula2", fix_links(f.read()))
         
     html_body = markdown.markdown(
         md_text,
