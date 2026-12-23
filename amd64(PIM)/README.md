@@ -31,7 +31,6 @@ The transitional 64-bit compiler will be used for the development and bootstrapp
 
 * repository: [ver2612](./ver2612)
 * change log: [CHANGES.md](./ver2612/CHANGES.md)
-* feature parity with the 32-bit compiler version 2610
 
 
 ## Language
