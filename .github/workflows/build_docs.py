@@ -1,5 +1,6 @@
 import glob
 import os
+import re
 import markdown
 
 CODEBERG_USER = "trijezdci"
@@ -9,12 +10,47 @@ os.makedirs("site_out", exist_ok=True)
 links = []
 sitemap_urls = []
 
+def fix_links(md_text):
+    # 1. Convert [[Page Name]] or [[Label|Page Name]] to [Label](Page-Name.html)
+    def repl_wiki(m):
+        parts = m.group(1).split("|")
+        label = parts[0].strip()
+        target = parts[-1].strip().replace(" ", "-")
+        out = "index.html" if target.lower() == "home" else f"{target}.html"
+        return f"[{label}]({out})"
+    md_text = re.sub(r"\[\[([^\]]+)\]\]", repl_wiki, md_text)
+
+    # 2. Convert [Text](target) including full https://github.com... links
+    def repl_md(m):
+        label, url = m.group(1), m.group(2).strip()
+        wiki_prefix = f"https://github.com{CODEBERG_USER}/MOCKA/wiki/"
+        if url.startswith(wiki_prefix):
+            url = url[len(wiki_prefix):]
+        elif url == f"https://github.com{CODEBERG_USER}/MOCKA/wiki":
+            url = "Home"
+        elif url.startswith(("http://", "https://", "#", "mailto:")):
+            return m.group(0)
+
+        anchor = ""
+        if "#" in url:
+            url, anchor = url.split("#", 1)
+            anchor = "#" + anchor
+        if url.endswith(".md"):
+            url = url[:-3]
+        if not url.endswith(".html") and url != "":
+            url = "index.html" if url.lower() == "home" else f"{url}.html"
+        return f"[{label}]({url}{anchor})"
+
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", repl_md, md_text)
+
 for filepath in sorted(glob.glob("wiki-temp/*.md")):
     filename = os.path.basename(filepath)
+    if filename.startswith("_"):
+        continue
     name_no_ext = os.path.splitext(filename)[0]
     
     with open(filepath, "r", encoding="utf-8") as f:
-        md_text = f.read()
+        md_text = fix_links(f.read())
         
     html_body = markdown.markdown(md_text, extensions=['fenced_code', 'tables'])
     
