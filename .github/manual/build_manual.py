@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import glob
 import os
 import re
 import sys
@@ -12,18 +11,58 @@ WIKI_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("wiki-temp")
 OUTPUT_PDF = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("MOCKA-User-Manual.pdf")
 TEMPLATE_PATH = Path(__file__).parent / "cover_colophon.html"
 
-def sort_key(filepath):
-    name = os.path.basename(filepath).lower()
-    if name == "home.md":
-        return (0, name)
-    if "appendix" in name:
-        return (2, name)
-    if "reference" in name:
-        return (3, name)
-    return (1, name)
-
 def slug_to_id(slug: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "-", slug).strip("-").lower()
+
+def get_ordered_wiki_files(wiki_dir: Path) -> list[Path]:
+    home_file = None
+    for f in wiki_dir.glob("*.md"):
+        if f.name.lower() == "home.md":
+            home_file = f
+            break
+
+    ordered_files = []
+    seen_names = set()
+
+    if home_file and home_file.exists():
+        ordered_files.append(home_file)
+        seen_names.add(home_file.name.lower())
+
+        home_text = home_file.read_text(encoding="utf-8")
+        # Extract ordered page slugs from Markdown links in Home.md
+        links = re.findall(r"\[[^\]]+\]\(([^)#\s]+)(?:#[^)]+)?\)", home_text)
+        # Map lowercase filename -> actual Path on disk
+        disk_files = {f.name.lower(): f for f in wiki_dir.glob("*.md") if not f.name.startswith("_")}
+
+        for raw_target in links:
+            if raw_target.startswith(("http://", "https://", "mailto:")):
+                continue
+            slug = raw_target.removesuffix(".md")
+            candidate = f"{slug}.md".lower()
+            if candidate in disk_files and candidate not in seen_names:
+                ordered_files.append(disk_files[candidate])
+                seen_names.add(candidate)
+
+    # Append any remaining non-hidden .md files not linked in Home.md
+    for f in sorted(wiki_dir.glob("*.md"), key=lambda p: p.name.lower()):
+        if not f.name.startswith("_") and f.name.lower() not in seen_names:
+            ordered_files.append(f)
+            seen_names.add(f.name.lower())
+
+    return ordered_files
+
+def clean_inline_math(text: str) -> str:
+    # Strip raw LaTeX ... outside fenced code blocks
+    parts = re.split(r"(```[\s\S]*?```)", text)
+    for i in range(0, len(parts), 2):
+        # Replace expr with expr, and clean common LaTeX tokens
+        def repl(m):
+            expr = m.group(1)
+            expr = expr.replace(r"\(\theta\)", "0").replace(r"\#", "#").replace(r"\$", "\$")
+            expr = expr.replace(r"\_", "_").replace(r"\*", "*").replace(r"\^", "^")
+            return expr
+        parts[i] = re.sub(r"\$([^\$\n]+?)\$", repl, parts[i])
+    return "".join(parts)
 
 def resolve_wiki_links(md_text: str) -> str:
     # 1. Convert [[Label|Page]] or [[Page]] wiki syntax to standard Markdown links
@@ -61,27 +100,32 @@ def main():
     )
 
     chapters_html = []
-    for filepath in sorted(glob.glob(str(WIKI_DIR / "*.md")), key=sort_key):
-        filename = os.path.basename(filepath)
-        if filename.startswith("_"):
-            continue
+    ordered_files = get_ordered_wiki_files(WIKI_DIR)
 
-        with open(filepath, "r", encoding="utf-8") as f:
-            md_text = f.read()
+    for filepath in ordered_files:
+        filename = filepath.name
+        md_text = filepath.read_text(encoding="utf-8")
 
         # Normalize ```modula-2 code fences to ```modula2 for Pygments
         md_text = re.sub(r"(?im)^([ \t]*```)[ \t]*modula-2\b", r"\1modula2", md_text)
+
+        # Strip wiki bottom navigation bars (« Previous | Table of Contents | Next »)
+        md_text = re.sub(r"(?m)^«.*Table of Contents.*$", "", md_text)
+
+        # Clean raw inline LaTeX $...$ expressions
+        md_text = clean_inline_math(md_text)
 
         # Resolve cross-page links to internal PDF #anchors
         md_text = resolve_wiki_links(md_text)
 
         md.reset()
         body = md.convert(md_text)
-        section_id = slug_to_id(Path(filename).stem)
+        section_id = slug_to_id(filepath.stem)
         chapters_html.append(f'<section class="chapter" id="{section_id}">{body}</section>')
 
     body_css = f"""
     <style>
+      /* Named page rule for manual body: continuous top hairline + Page 1 reset */
       @page content {{
         size: A4 portrait;
         margin: 24mm 22mm 22mm 22mm;
@@ -93,6 +137,11 @@ def main():
           border-bottom: 0.5pt solid #888888;
           padding-bottom: 2mm;
         }}
+        @top-center {{
+          content: "";
+          border-bottom: 0.5pt solid #888888;
+          padding-bottom: 2mm;
+        }}
         @top-right {{
           content: "Release 2612";
           font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
@@ -101,11 +150,26 @@ def main():
           border-bottom: 0.5pt solid #888888;
           padding-bottom: 2mm;
         }}
+        @bottom-left {{
+          content: "MOCKA DOCUMENTATION SERIES";
+          font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
+          font-size: 7.5pt;
+          color: #555555;
+          border-top: 0.5pt solid #888888;
+          padding-top: 2mm;
+        }}
+        @bottom-center {{
+          content: "";
+          border-top: 0.5pt solid #888888;
+          padding-top: 2mm;
+        }}
         @bottom-right {{
-          content: "Page " counter(page) " of " counter(pages);
+          content: "Page " counter(page);
           font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
           font-size: 8pt;
           color: #444444;
+          border-top: 0.5pt solid #888888;
+          padding-top: 2mm;
         }}
       }}
 
@@ -180,7 +244,6 @@ def main():
         margin: 3mm 0 4mm 0;
         white-space: pre-wrap;
         word-wrap: break-word;
-        break-inside: avoid;
       }}
 
       .wiki-body code {{
@@ -192,7 +255,6 @@ def main():
         width: 100%;
         border-collapse: collapse;
         margin: 3mm 0 4mm 0;
-        break-inside: avoid;
       }}
 
       .wiki-body th {{
