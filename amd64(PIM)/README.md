@@ -23,7 +23,6 @@ The transitional 64-bit compiler will be used for the development and bootstrapp
 ## Documentation
 
 * Online [MOCKA User Manual (2026)](https://trijezdci.codeberg.page/MOCKA/index.html)
-* Github Wiki [MOCKA User Manual (2026)](https://github.com/trijezdci/MOCKA/wiki#mocka-user-manual-2026)
 * Print (PDF) [MOCKA User Manual (2026)](https://github.com/trijezdci/MOCKA/blob/master/amd64(PIM)/docs/MOCKA%20User%20Manual%20(2026).pdf)
 
 ## Latest Version
