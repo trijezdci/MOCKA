@@ -29,9 +29,7 @@ def get_ordered_wiki_files(wiki_dir: Path) -> list[Path]:
         seen_names.add(home_file.name.lower())
 
         home_text = home_file.read_text(encoding="utf-8")
-        # Extract ordered page slugs from Markdown links in Home.md
         links = re.findall(r"\[[^\]]+\]\(([^)#\s]+)(?:#[^)]+)?\)", home_text)
-        # Map lowercase filename -> actual Path on disk
         disk_files = {f.name.lower(): f for f in wiki_dir.glob("*.md") if not f.name.startswith("_")}
 
         for raw_target in links:
@@ -43,7 +41,6 @@ def get_ordered_wiki_files(wiki_dir: Path) -> list[Path]:
                 ordered_files.append(disk_files[candidate])
                 seen_names.add(candidate)
 
-    # Append any remaining non-hidden .md files not linked in Home.md
     for f in sorted(wiki_dir.glob("*.md"), key=lambda p: p.name.lower()):
         if not f.name.startswith("_") and f.name.lower() not in seen_names:
             ordered_files.append(f)
@@ -51,21 +48,33 @@ def get_ordered_wiki_files(wiki_dir: Path) -> list[Path]:
 
     return ordered_files
 
-def clean_inline_math(text: str) -> str:
-    # Strip raw LaTeX ... outside fenced code blocks
+def normalize_markdown(text: str) -> str:
+    # Normalize CRLF and non-breaking spaces
+    text = text.replace("\(\r\\)n", "\n").replace("\(\r\)", "\n").replace("\u00a0", " ")
+
     parts = re.split(r"(```[\s\S]*?```)", text)
     for i in range(0, len(parts), 2):
-        # Replace expr with expr, and clean common LaTeX tokens
-        def repl(m):
+        chunk = parts[i]
+
+        # 1. Strip wiki bottom navigation bars (« Chapter X | Table of Contents | ... »)
+        chunk = re.sub(r"(?m)^\s*(?:«|&laquo;|<<).*Table of Contents.*\$", "", chunk)
+
+        # 2. Ensure blank line before bullet lists following a paragraph
+        chunk = re.sub(r"([^\n])\n([ \t]*[\*\-\+][ \t]+)", r"\1\n\n\2", chunk)
+
+        # 3. Clean raw inline LaTeX ... expressions
+        def repl_math(m):
             expr = m.group(1)
-            expr = expr.replace(r"\(\theta\)", "0").replace(r"\#", "#").replace(r"\$", "\$")
+            expr = expr.replace(r"θ", "0").replace(r"\#", "#").replace(r"\$", "\$")
             expr = expr.replace(r"\_", "_").replace(r"\*", "*").replace(r"\^", "^")
             return expr
-        parts[i] = re.sub(r"\$([^\$\n]+?)\$", repl, parts[i])
+
+        chunk = re.sub(r"\$([^\$\n]+?)\$", repl_math, chunk)
+        parts[i] = chunk
+
     return "".join(parts)
 
 def resolve_wiki_links(md_text: str) -> str:
-    # 1. Convert [[Label|Page]] or [[Page]] wiki syntax to standard Markdown links
     def convert_wikilink(match):
         inner = match.group(1).strip()
         if "|" in inner:
@@ -76,7 +85,6 @@ def resolve_wiki_links(md_text: str) -> str:
 
     md_text = re.sub(r"\[\[([^\]]+)\]\]", convert_wikilink, md_text)
 
-    # 2. Rewrite relative [Label](Target) links to internal PDF #anchors
     def rewrite_link(match):
         label, target = match.group(1), match.group(2).strip()
         if target.startswith(("http://", "https://", "mailto:")):
@@ -103,17 +111,13 @@ def main():
     ordered_files = get_ordered_wiki_files(WIKI_DIR)
 
     for filepath in ordered_files:
-        filename = filepath.name
         md_text = filepath.read_text(encoding="utf-8")
 
         # Normalize ```modula-2 code fences to ```modula2 for Pygments
         md_text = re.sub(r"(?im)^([ \t]*```)[ \t]*modula-2\b", r"\1modula2", md_text)
 
-        # Strip wiki bottom navigation bars (« Previous | Table of Contents | Next »)
-        md_text = re.sub(r"(?m)^«.*Table of Contents.*$", "", md_text)
-
-        # Clean raw inline LaTeX $...$ expressions
-        md_text = clean_inline_math(md_text)
+        # Normalize lists, nav bars, and inline math
+        md_text = normalize_markdown(md_text)
 
         # Resolve cross-page links to internal PDF #anchors
         md_text = resolve_wiki_links(md_text)
@@ -125,7 +129,6 @@ def main():
 
     body_css = f"""
     <style>
-      /* Named page rule for manual body: continuous top hairline + Page 1 reset */
       @page content {{
         size: A4 portrait;
         margin: 24mm 22mm 22mm 22mm;
@@ -134,48 +137,49 @@ def main():
           font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
           font-size: 8pt;
           color: #444444;
-          border-bottom: 0.5pt solid #888888;
+          border-bottom: 0.75pt solid #888888;
           padding-bottom: 2mm;
-        }}
-        @top-center {{
-          content: "";
-          border-bottom: 0.5pt solid #888888;
-          padding-bottom: 2mm;
+          margin-bottom: 4mm;
+          width: 75%;
+          text-align: left;
         }}
         @top-right {{
           content: "Release 2612";
           font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
           font-size: 8pt;
           color: #444444;
-          border-bottom: 0.5pt solid #888888;
+          border-bottom: 0.75pt solid #888888;
           padding-bottom: 2mm;
+          margin-bottom: 4mm;
+          width: 25%;
+          text-align: right;
         }}
         @bottom-left {{
           content: "MOCKA DOCUMENTATION SERIES";
           font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
           font-size: 7.5pt;
           color: #555555;
-          border-top: 0.5pt solid #888888;
+          border-top: 0.75pt solid #888888;
           padding-top: 2mm;
-        }}
-        @bottom-center {{
-          content: "";
-          border-top: 0.5pt solid #888888;
-          padding-top: 2mm;
+          margin-top: 4mm;
+          width: 75%;
+          text-align: left;
         }}
         @bottom-right {{
           content: "Page " counter(page);
           font-family: "Helvetica Neue", Helvetica, "Liberation Sans", Arial, sans-serif;
           font-size: 8pt;
           color: #444444;
-          border-top: 0.5pt solid #888888;
+          border-top: 0.75pt solid #888888;
           padding-top: 2mm;
+          margin-top: 4mm;
+          width: 25%;
+          text-align: right;
         }}
       }}
 
       .wiki-body {{
         page: content;
-        counter-reset: page 1;
         page-break-before: always;
         break-before: page;
         font-size: 9.8pt;
