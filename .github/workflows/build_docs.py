@@ -1,0 +1,61 @@
+import glob
+import os
+import markdown
+
+CODEBERG_USER = "trijezdci"
+BASE_URL = f"https://{CODEBERG_USER}.codeberg.page/MOCKA"
+
+os.makedirs("site_out", exist_ok=True)
+links = []
+sitemap_urls = []
+
+for filepath in sorted(glob.glob("wiki-temp/*.md")):
+    filename = os.path.basename(filepath)
+    name_no_ext = os.path.splitext(filename)[0]
+    
+    with open(filepath, "r", encoding="utf-8") as f:
+        md_text = f.read()
+        
+    html_body = markdown.markdown(md_text, extensions=['fenced_code', 'tables'])
+    
+    full_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{name_no_ext.replace("-", " ")} - MOCKA</title>
+<style>
+  body {{ font-family: sans-serif; line-height: 1.6; max-width: 820px; margin: 40px auto; padding: 0 20px; color: #111; }}
+  pre {{ background: #f4f4f4; padding: 12px; overflow-x: auto; border: 1px solid #ccc; }}
+  code {{ font-family: monospace; }}
+  table {{ border-collapse: collapse; width: 100%; }}
+  th, td {{ border: 1px solid #ccc; padding: 8px; text-align: left; }}
+</style>
+</head>
+<body>
+<p><a href="index.html">&larr; MOCKA Manual Index</a></p>
+<hr>
+{html_body}
+</body>
+</html>"""
+
+    out_name = "index.html" if name_no_ext.lower() == "home" else f"{name_no_ext}.html"
+    with open(f"site_out/{out_name}", "w", encoding="utf-8") as f:
+        f.write(full_html)
+        
+    sitemap_urls.append(f"<url><loc>{BASE_URL}/{out_name}</loc></url>")
+    if out_name != "index.html":
+        links.append(f'<li><a href="{out_name}">{name_no_ext.replace("-", " ")}</a></li>')
+
+if not os.path.exists("site_out/index.html"):
+    index_html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>MOCKA Manual</title></head>
+<body style="font-family: sans-serif; max-width: 820px; margin: 40px auto;">
+<h1>MOCKA Documentation</h1><ul>{''.join(links)}</ul>
+</body></html>"""
+    with open("site_out/index.html", "w", encoding="utf-8") as f:
+        f.write(index_html)
+
+with open("site_out/sitemap.xml", "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org">\n')
+    f.write("\n".join(sitemap_urls))
+    f.write("\n</urlset>")

@@ -1,0 +1,32 @@
+name: Publish MOCKA Wiki to Codeberg Pages
+
+on:
+  gollum:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main repo
+        uses: actions/checkout@v4
+
+      - name: Checkout wiki repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki-temp
+
+      - name: Build HTML and Sitemap
+        run: |
+          pip install markdown
+          python3 .github/workflows/build_docs.py
+
+      - name: Push HTML to Codeberg Pages branch
+        run: |
+          cd site_out
+          git init -b main
+          git config user.name "Wiki Publisher"
+          git config user.email "noreply@codeberg.org"
+          git add .
+          git commit -m "Update MOCKA manual"
+          git push --force https://${{ secrets.CODEBERG_MOCKA }}@codeberg.org/trijezdci/MOCKA.git main:pages
