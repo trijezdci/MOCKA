@@ -2,6 +2,7 @@ import glob
 import os
 import re
 import markdown
+from pygments.formatters import HtmlFormatter
 
 CODEBERG_USER = "trijezdci"
 BASE_URL = f"https://{CODEBERG_USER}.codeberg.page/MOCKA"
@@ -9,6 +10,7 @@ BASE_URL = f"https://{CODEBERG_USER}.codeberg.page/MOCKA"
 os.makedirs("site_out", exist_ok=True)
 links = []
 sitemap_urls = []
+pygments_css = HtmlFormatter(style="default").get_style_defs(".codehilite")
 
 def fix_links(md_text):
     # 1. Convert [[Page Name]] or [[Label|Page Name]] to [Label](Page-Name.html)
@@ -60,7 +62,11 @@ for filepath in sorted(glob.glob("wiki-temp/*.md")):
     with open(filepath, "r", encoding="utf-8") as f:
         md_text = fix_links(f.read())
         
-    html_body = markdown.markdown(md_text, extensions=['fenced_code', 'tables'])
+    html_body = markdown.markdown(
+        md_text,
+        extensions=['fenced_code', 'tables', 'codehilite'],
+        extension_configs={'codehilite': {'guess_lang': False}}
+    )
     
     full_html = f"""<!DOCTYPE html>
 <html>
@@ -69,10 +75,11 @@ for filepath in sorted(glob.glob("wiki-temp/*.md")):
 <title>{name_no_ext.replace("-", " ")} - MOCKA</title>
 <style>
   body {{ font-family: sans-serif; line-height: 1.6; max-width: 820px; margin: 40px auto; padding: 0 20px; color: #111; }}
-  pre {{ background: #f4f4f4; padding: 12px; overflow-x: auto; border: 1px solid #ccc; }}
+  pre {{ background: #f8f8f8; padding: 12px; overflow-x: auto; border: 1px solid #ccc; }}
   code {{ font-family: monospace; }}
   table {{ border-collapse: collapse; width: 100%; }}
   th, td {{ border: 1px solid #ccc; padding: 8px; text-align: left; }}
+  {pygments_css}
 </style>
 </head>
 <body>

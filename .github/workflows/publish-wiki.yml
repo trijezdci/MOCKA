@@ -18,7 +18,7 @@ jobs:
 
       - name: Build HTML and Sitemap
         run: |
-          pip install markdown
+          pip install markdown pygments
           python3 .github/workflows/build_docs.py
 
       - name: Push HTML to Codeberg Pages branch
