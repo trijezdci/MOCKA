@@ -107,7 +107,7 @@ Full Unicode support natively in the 64-bit compiler
 * radix-16 (hexadecimal) numeric charater code literals with prefix `0u`
 * additional I/O library procedures for `UNICHAR` and `ARRAY OF UNICHAR`
 
-## Modern Pragmas
+## Pragmas
 
 * compiler option pragmas `<*mocka.option=range*>`
 * source file encoding pragma `<*ENCODING="UTF8`*>
