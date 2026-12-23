@@ -122,7 +122,8 @@ Full Unicode support natively in the 64-bit compiler
 
 ## Documentation
 
-* Updated MOCKA User Manual (wiki version)
+* Online [MOCKA User Manual (2026)](https://trijezdci.codeberg.page/MOCKA/index.html)
+* Print [MOCKA User Manual (2026)](https://github.com/trijezdci/MOCKA/blob/master/amd64(PIM)/docs/MOCKA%20User%20Manual%20(2026).pdf)
 
 ## Release Packages
 
