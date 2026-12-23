@@ -42,7 +42,6 @@ The transitional 64-bit compiler will be used for the development and bootstrapp
 ## Extensions
 
 ### GMD Extensions
-* `%` pragmas
 * Conditional compilation
 * Lowline `_` in identifiers
 * Types `BYTE`, `SHORTCARD`, `SHORTINT` and `LONGCARD`
@@ -107,6 +106,12 @@ Full Unicode support natively in the 64-bit compiler
 * pervasice function `LENGTH()` to return the length of character strings
 * radix-16 (hexadecimal) numeric charater code literals with prefix `0u`
 * additional I/O library procedures for `UNICHAR` and `ARRAY OF UNICHAR`
+
+## Modern Pragmas
+
+* compiler option pragmas `<*mocka.option=range*>`
+* source file encoding pragma `<*ENCODING="UTF8`*>
+* foreign function interface pramga `<*FFI="C"*>`
 
 ## Utilities
 
