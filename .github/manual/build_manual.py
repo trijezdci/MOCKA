@@ -48,6 +48,21 @@ def get_ordered_wiki_files(wiki_dir: Path) -> list[Path]:
 
     return ordered_files
 
+def clean_toc_page(md_text: str) -> str:
+    # Replace Wiki top banner with a clean Table of Contents heading
+    md_text = re.sub(
+        r"(?is)^\s*#\s*MOCKA User Manual.*?##\s*Online Version\s*",
+        "# Table of Contents\n\n",
+        md_text,
+    )
+    # Strip trailing horizontal rule and PDF Version section at the bottom
+    md_text = re.sub(
+        r"(?is)\n---\s*\n+##\s*PDF Version[\s\S]*$",
+        "",
+        md_text,
+    )
+    return md_text
+
 def normalize_markdown(text: str) -> str:
     text = text.replace("\(\(\r\)\\)n", "\n").replace("\(\r\)", "\n").replace("\u00a0", " ")
 
@@ -116,6 +131,8 @@ def main():
 
     for filepath in ordered_files:
         md_text = filepath.read_text(encoding="utf-8")
+        if filepath.name.lower() == "home.md":
+            md_text = clean_toc_page(md_text)
 
         # Normalize ```modula-2 code fences to ```modula2 for Pygments
         md_text = re.sub(r"(?im)^([ \t]*```)[ \t]*modula-2\b", r"\1modula2", md_text)
