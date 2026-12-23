@@ -20,16 +20,24 @@ def fix_links(md_text):
         return f"[{label}]({out})"
     md_text = re.sub(r"\[\[([^\]]+)\]\]", repl_wiki, md_text)
 
-    # 2. Convert [Text](target) including full https://github.com... links
+    # 2. Convert [Text](target) including /trijezdci/MOCKA/wiki/... and full GitHub Wiki URLs
     def repl_md(m):
         label, url = m.group(1), m.group(2).strip()
-        wiki_prefix = f"https://github.com{CODEBERG_USER}/MOCKA/wiki/"
-        if url.startswith(wiki_prefix):
-            url = url[len(wiki_prefix):]
-        elif url == f"https://github.com{CODEBERG_USER}/MOCKA/wiki":
-            url = "Home"
-        elif url.startswith(("http://", "https://", "#", "mailto:")):
-            return m.group(0)
+        prefixes = (
+            f"https://github.com{CODEBERG_USER}/MOCKA/wiki/",
+            f"/{CODEBERG_USER}/MOCKA/wiki/",
+        )
+        matched_prefix = False
+        for p in prefixes:
+            if url.startswith(p):
+                url = url[len(p):]
+                matched_prefix = True
+                break
+        if not matched_prefix:
+            if url in (f"https://github.com{CODEBERG_USER}/MOCKA/wiki", f"/{CODEBERG_USER}/MOCKA/wiki"):
+                url = "Home"
+            elif url.startswith(("http://", "https://", "#", "mailto:")):
+                return m.group(0)
 
         anchor = ""
         if "#" in url:
