@@ -1,0 +1,47 @@
+(*!m2pim+mocka*)
+DEFINITION MODULE LomoxLexer;
+
+(* Lexical Analyser & Source Buffer Manager for Lomox *)
+
+CONST
+  MaxTokLen = 256;
+  MaxFileSize = 0xFFFFF;
+  
+  NUL = CHR(0);
+  LF  = CHR(10);
+  CR  = CHR(13);
+
+TYPE
+  TokKind = (
+    tkEOF, tkIdent, tkKeyword, tkNumber, tkString,
+    tkLParen, tkRParen, tkLBrack, tkRBrack, tkLBrace, tkRBrace,
+    tkSemi, tkComma, tkDot, tkRange, tkCaret, tkColon, tkAssign,
+    tkBar, tkOp, tkComment
+  );
+
+  Token = RECORD
+    kind     : TokKind;
+    text     : ARRAY [0 .. MaxTokLen - 1] OF CHAR;
+    startPos : CARDINAL;
+    endPos   : CARDINAL;
+  END; (* RECORD *)
+
+  SrcBuf = POINTER TO ARRAY [0 .. MaxFileSize] OF CHAR;
+
+(* Load file into memory buffer and write .OLD backup copy *)
+PROCEDURE LoadAndBackup(
+  VAR fileName : ARRAY OF CHAR;
+  VAR buf      : SrcBuf;
+  VAR len      : CARDINAL;
+  VAR ok       : BOOLEAN);
+
+(* Initialize lexer cursor over buffer *)
+PROCEDURE InitLexer(buf : SrcBuf; len : CARDINAL);
+
+(* Read next token with exact byte offsets *)
+PROCEDURE NextToken(VAR tok : Token);
+
+(* Compare two NUL-terminated character arrays *)
+PROCEDURE StrEqual(VAR a, b : ARRAY OF CHAR) : BOOLEAN;
+
+END LomoxLexer.
