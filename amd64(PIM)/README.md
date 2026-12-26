@@ -130,11 +130,12 @@ Full Unicode support natively in the 64-bit compiler
 
 ## What work remains to be done
 
+* add overflow option & pragma
 * full DWARF v4 debugging support
 * add pervasive functions `SGN()`, `INT()` and `FRAC()`
 * remove `LREAL.s` runtime library, change call sites to use `VAL`
 
-**Status:** December 22th, 2026
+**Status:** December 26th, 2026
 
 \[END OF FILE\]
 
